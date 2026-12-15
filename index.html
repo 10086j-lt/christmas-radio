@@ -8,11 +8,13 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="format-detection" content="telephone=no">
 <meta name="description" content="圣诞电台 FM 12.25：四个频道、好运签、点歌台、回信、分享海报与隐藏彩蛋，一封只写给DHY的圣诞来信。">
+<meta name="author" content="烬繆">
 <meta property="og:type" content="website">
 <meta property="og:title" content="圣诞电台 · DHY">
 <meta property="og:description" content="给 DHY 的一封电波：四个频道、点歌台、回信、分享海报与隐藏彩蛋。">
 <meta property="og:url" content="https://10086j-lt.github.io/christmas-radio/">
 <meta property="og:locale" content="zh_CN">
+<meta property="og:site_name" content="烬繆">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="圣诞电台 · DHY">
 <meta name="twitter:description" content="给 DHY 的一封电波：四个频道、点歌台、回信、分享海报与隐藏彩蛋。">
@@ -21,6 +23,7 @@
 <!--
   圣诞电台 · FM 12.25 —— 原创单文件圣诞祝福页
   · 无外部库、无外部字体、无音频文件，全部画面与配乐由 HTML / CSS / JS 现场生成
+  · 作者：烬繆 · 免费分享，请勿转售；欢迎原样转发并保留署名
   · 改名字：页面左上角「✎ 改名」可随时改；也可用链接参数 ?name=名字 指定；脚本顶部 DEFAULT_NAME 是默认名
   · 分享二维码：把页面部署到网上后会自动使用当前 http(s) 地址；也可在脚本顶部填写 SHARE_URL
   · 手机使用：把本文件发到手机，用 Safari / Chrome / Edge 打开，点击“开机收听”
@@ -412,6 +415,7 @@
   }
   body.powered .under { opacity: 1; visibility: visible; }
   .hint { font-size: 10px; letter-spacing: .14em; color: rgba(246, 234, 212, .42); text-align: center; }
+  .hint-credit { display: inline-block; margin-top: 5px; font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 8px; letter-spacing: .14em; color: rgba(255, 228, 185, .30); }
   .under-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
   .mini-btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 5px;
@@ -553,6 +557,7 @@
     50% { transform: translateY(-5px); }
   }
   .cover-note { margin-top: 16px; font-size: 10px; letter-spacing: .2em; color: rgba(244, 232, 210, .4); }
+  .cover-author { margin-top: 9px; font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 8px; letter-spacing: .14em; line-height: 1.7; color: rgba(255, 228, 185, .46); }
 
   /* ================= 圣诞来信 ================= */
   .letter-layer {
@@ -772,6 +777,8 @@
   .sheet.paper .sheet-close { border-color: rgba(120, 92, 55, .3); background: rgba(255, 250, 240, .55); color: #7a6148; }
   .sheet-note { position: relative; z-index: 1; margin-top: 14px; padding-top: 10px; border-top: 1px dashed rgba(255, 220, 170, .2); font-size: 10px; line-height: 1.65; letter-spacing: .04em; color: rgba(245, 237, 219, .45); }
   .sheet.paper .sheet-note { border-top-color: rgba(120, 92, 55, .28); color: #8a7356; }
+  .sheet-credit { position: relative; z-index: 1; margin-top: 12px; padding-top: 9px; border-top: 1px dashed rgba(120, 92, 55, .22); font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 8px; letter-spacing: .12em; line-height: 1.8; color: #7b6a56; text-align: center; }
+  .sheet-credit b { color: #a33539; font-weight: 700; letter-spacing: .08em; }
 
   /* 点歌台 */
   .song-list { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 8px; }
@@ -969,6 +976,10 @@
   }
   .drawer-section-title span { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 7.5px; letter-spacing: .14em; color: #a33539; }
   .drawer-note { position: relative; z-index: 1; margin-top: 16px; padding-top: 10px; border-top: 1px dashed rgba(120, 92, 55, .28); font-size: 9.5px; line-height: 1.7; letter-spacing: .02em; color: #8a7356; }
+  .about-card { position: relative; z-index: 1; padding: 13px 13px 11px; border-radius: 16px; border: 1px solid rgba(120, 92, 55, .22); background: rgba(255, 250, 240, .55); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5); }
+  .about-author { font-family: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", Georgia, serif; font-size: 17px; letter-spacing: .10em; color: #263a2e; }
+  .about-lead { margin: 5px 0 9px; font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 8px; letter-spacing: .14em; color: #a33539; }
+  .about-card p.about-text { margin: 7px 0 0; font-size: 10px; line-height: 1.75; letter-spacing: .02em; color: #6f6553; }
 
   .program-list { display: flex; flex-direction: column; gap: 8px; }
   .program-row {
@@ -1224,7 +1235,7 @@
         <button class="mini-btn" id="replyBtn" type="button">✎ 回信</button>
         <button class="mini-btn" id="shareBtn" type="button">↗ 分享</button>
       </div>
-      <div class="hint">拖动刻度 / 旋钮调频 · 轻触频道重听<br>轻触左侧喇叭 · 抽一支圣诞好运签</div>
+      <div class="hint">拖动刻度 / 旋钮调频 · 轻触频道重听<br>轻触左侧喇叭 · 抽一支圣诞好运签<br><span class="hint-credit">作者 烬繆 · 免费分享，请勿转售</span></div>
     </div>
   </main>
 </div>
@@ -1260,6 +1271,7 @@
       <span>开机收听</span>
     </button>
     <div class="cover-note">建议开启声音 · 原创合成配乐</div>
+    <div class="cover-author">A GIFT BY 烬繆 · 免费分享，请勿转售</div>
   </div>
 </div>
 
@@ -1317,7 +1329,8 @@
       </div>
       <button class="sheet-close" id="shareClose" type="button" aria-label="关闭分享">✕</button>
     </div>
-    <p class="sheet-desc">把二维码发给想送祝福的人，或者保存页面链接。</p>
+    <p class="sheet-desc">两种分享方向共存：在线链接 / 二维码，或下载带名字的专属 HTML 文件。</p>
+    <div class="sheet-credit"><b>作者 · 烬繆</b> · 免费分享，请勿转售</div>
     <div class="share-body">
       <div class="qr-box" id="qrBox">
         <canvas id="qrCanvas" width="240" height="240" role="img" aria-label="分享二维码"></canvas>
@@ -1335,7 +1348,7 @@
         <p class="share-note" id="shareNote">扫码即可打开这份圣诞电台。</p>
       </div>
     </div>
-    <div class="sheet-note">分享链接会自动带上当前名字；如果当前是本地文件打开，请先把 HTML 放到任意静态托管（或你的网站空间）得到网址，再粘贴到上面。也可以点「下载专属 HTML」：它会把当前名字固定进文件，直接发文件即可，对方离线也能打开，改名与分享入口会在文件里隐藏。</div>
+    <div class="sheet-note">两种方式可以同时使用：上面的链接会带上当前名字，用于在线分享；「下载专属 HTML」则把当前名字设为文件默认名，可离线发送，同时仍保留改名、链接、二维码与海报分享。文件内的分享链接会默认指回线上大众版。若当前是本地文件打开，请先部署到静态托管再使用链接分享。</div>
   </section>
 </div>
 
@@ -1478,6 +1491,16 @@
           <span class="setting-sub" id="soundState">已开启</span>
         </div>
         <button class="switch" id="soundToggle" type="button" role="switch" aria-checked="true" aria-label="声音"></button>
+      </div>
+    </section>
+    <section class="drawer-section">
+      <div class="drawer-section-title">关于 / 分享约定 <span>ABOUT</span></div>
+      <div class="about-card">
+        <div class="about-author">作者 · 烬繆</div>
+        <div class="about-lead">免费分享 · 请勿转售</div>
+        <p class="about-text">欢迎把这份电台原样转发给朋友；请勿付费售卖、二次收费、删除或遮盖作者署名。</p>
+        <p class="about-text">页面原创界面、文案与合成配乐署名烬繆；Silent Night、Jingle Bells、We Wish You a Merry Christmas 为传统公版圣诞颂歌，由本页实时合成为器乐版。</p>
+        <p class="about-text">免责声明：页面在浏览器本地运行，不上传姓名、回信或收听记录。因设备与浏览器不同，显示和音色会有差异；在法律允许的范围内，本作品按现状免费提供，作者不对使用或分享产生的间接损失承担责任。</p>
       </div>
     </section>
     <div class="drawer-note">节目单会跟随收听进度更新；点击频道可直接调台。雪花与声音设置即时生效。</div>
@@ -3423,19 +3446,30 @@ function makeQR(text, opts) {
         showToast('生成失败：请通过线上 http(s) 地址打开本页后再试', 2800);
         return;
       }
-      if (!/  const DEFAULT_NAME = '[^']*';\n/.test(source) || source.indexOf('  let NAME = readInitialName();') === -1 || source.indexOf('</head>') === -1) {
+      const defaultMatch = source.match(/  const DEFAULT_NAME = '([^']*)';\n/);
+      if (!defaultMatch || source.indexOf('  let NAME = readInitialName();') === -1 || source.indexOf('  const SHARE_URL = ') === -1) {
         showToast('当前页面版本暂不支持生成，请刷新后再试', 2400);
         return;
       }
+      const sourceDefaultName = defaultMatch[1];
       const literal = personalJsLiteral(NAME);
-      source = source.replace(/  const DEFAULT_NAME = '[^']*';\n/, '  const DEFAULT_NAME = ' + literal + ';\n');
-      source = source.replace('  let NAME = readInitialName();', '  let NAME = DEFAULT_NAME;');
-      source = source.replace(/^<meta (?:property="og:|name="twitter:)[^\n]*\n/gm, '');
+      source = source.replace(/  const DEFAULT_NAME = '[^']*';\n/, function () {
+        return '  const DEFAULT_NAME = ' + literal + ';\n  const SHARE_TARGET_DEFAULT_NAME = ' + personalJsLiteral(sourceDefaultName) + ';\n';
+      });
+      // 保留正常的名字解析、改名、分享、二维码与海报；只把当前名字写成文件默认名
+      const shareBase = (location.protocol === 'http:' || location.protocol === 'https:') ? location.href.split('#')[0].split('?')[0] : '';
+      if (shareBase) {
+        source = source.replace(/^  const SHARE_URL = '[^']*';[^\n]*\n/m, function () {
+          return '  const SHARE_URL = ' + personalJsLiteral(shareBase) + '; // 专属文件默认分享到线上大众版\n';
+        });
+      }
+      source = source.replace(
+        "  function withNameParam(url, name) {\n    if (!url) return '';\n    try {\n      const u = new URL(url);\n      if (name && name !== DEFAULT_NAME) u.searchParams.set('name', name);\n      else u.searchParams.delete('name');",
+        "  function withNameParam(url, name) {\n    if (!url) return '';\n    try {\n      const u = new URL(url);\n      if (name && name !== SHARE_TARGET_DEFAULT_NAME) u.searchParams.set('name', name);\n      else u.searchParams.delete('name');"
+      );
       const safeName = personalHtmlEscape(NAME);
       source = source.replace(/<title>[^<]*<\/title>/, function () { return '<title>圣诞电台 · ' + safeName + '</title>'; });
       source = source.replace(/<meta name="description" content="[^"]*">/, function () { return '<meta name="description" content="圣诞电台 FM 12.25 · 一封只写给' + safeName + '的专属圣诞来信。">'; });
-      const headExtra = '<meta name="robots" content="noindex, nofollow">\n<style id="personal-doc-style">\n  #nameBtn, #shareBtn, #shareLayer, #nameLayer, #posterLayer, #replyQrLayer, .reply-share-row { display: none !important; }\n</style>\n';
-      source = source.replace('</head>', headExtra + '</head>');
       const blob = new Blob([source], { type: 'text/html;charset=utf-8' });
       const filename = 'christmas_radio_for_' + personalSafeName(NAME) + '.html';
       if (!downloadBlob(blob, filename)) {
@@ -3930,6 +3964,8 @@ function makeQR(text, opts) {
     c.fillText('扫一扫，收听这份圣诞电台', W / 2, 1328);
     c.fillStyle = '#e8bd75'; c.font = '600 21px Georgia, "Times New Roman", serif';
     c.fillText('MERRY CHRISTMAS  ·  ' + new Date().getFullYear(), W / 2, 1368);
+    c.fillStyle = 'rgba(255, 226, 181, .55)'; c.font = '400 19px ' + SERIF;
+    c.fillText('作者 · 烬繆  ·  免费分享，请勿转售', W / 2, 1406);
     return canvas;
   }
   function openPoster(trigger) {
