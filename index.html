@@ -1649,13 +1649,13 @@
         <input class="custom-input" id="suggestionName" type="text" maxlength="24" autocomplete="off" placeholder="匿名也可以">
         <button class="mini-btn solid" id="suggestionSubmit" type="button">提交建议</button>
         <p class="about-text about-status" id="suggestionStatus" role="status">填写建议后点提交</p>
-        <p class="about-text">提交会通过 FormSubmit 表单服务发送给作者；请勿填写密码、身份证等敏感信息。</p>
+        <p class="about-text">提交会通过表单服务发送给作者；请勿填写密码、身份证等敏感信息。</p>
         <iframe class="suggestion-frame" id="suggestionFrame" name="suggestionFrame" title="建议提交结果" aria-hidden="true" tabindex="-1" hidden></iframe>
-        <form id="suggestionForm" action="https://formsubmit.co/3438354044@qq.com" method="POST" target="suggestionFrame" hidden>
-          <input type="hidden" name="_subject" value="">
-          <input type="hidden" name="_template" value="table">
-          <input type="hidden" name="_captcha" value="false">
-          <input type="hidden" name="_next" value="">
+        <form id="suggestionForm" action="https://silentforms.com/api/submit" method="POST" target="suggestionFrame" hidden>
+          <input type="hidden" name="accessKey" value="54d9313f7cb585084d9389f3b03d964c92989f48476f84ef597472aab1f8c336">
+          <input type="hidden" name="subject" value="">
+          <input type="hidden" name="from_name" value="圣诞电台建议箱">
+          <input type="hidden" name="redirect" value="">
           <input type="hidden" name="name" value="">
           <input type="hidden" name="message" value="">
           <input type="hidden" name="page" value="">
@@ -4198,7 +4198,7 @@ function makeQR(text, opts) {
     }
   }
   // ---------- 建议箱 ----------
-  // 通过隐藏的原生表单 POST 到 FormSubmit，结果页再 postMessage 回传成功。
+  // 通过隐藏的原生表单 POST 到 SilentForms，结果页再 postMessage 回传成功。
   // 不使用 fetch，避免部分手机浏览器/内置浏览器对跨域脚本请求的限制。
   function clearSuggestionWait() {
     if (suggestionWaitTimer != null) {
@@ -4240,8 +4240,8 @@ function makeQR(text, opts) {
     if (suggestionStatus) suggestionStatus.textContent = '正在提交建议，请稍等…';
     const fields = suggestionForm.elements;
     function setField(name, value) { if (fields[name]) fields[name].value = value; }
-    setField('_subject', '圣诞电台建议箱 · ' + (name || '匿名'));
-    setField('_next', SUGGESTION_DONE_URL + '?token=' + encodeURIComponent(token));
+    setField('subject', '圣诞电台建议箱 · ' + (name || '匿名'));
+    setField('redirect', SUGGESTION_DONE_URL + '?token=' + encodeURIComponent(token));
     setField('name', name || '匿名');
     setField('message', text);
     setField('page', (location.origin && location.origin !== 'null' ? location.origin + location.pathname : location.href.split('#')[0]));
@@ -4251,7 +4251,7 @@ function makeQR(text, opts) {
     suggestionWaitTimer = setTimeout(function () {
       suggestionWaitTimer = null;
       if (suggestionSending) finishSuggestionFailure();
-    }, 90000);
+    }, 45000);
   }
   function initSuggestionBox() {
     if (suggestionSubmit) suggestionSubmit.addEventListener('click', submitSuggestion);
