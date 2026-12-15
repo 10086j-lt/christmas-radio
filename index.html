@@ -7,17 +7,17 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="format-detection" content="telephone=no">
-<meta name="description" content="圣诞电台 FM 12.25：四个频道、好运签、点歌台、回信、分享海报与隐藏彩蛋，一封只写给DHY的圣诞来信。">
+<meta name="description" content="圣诞电台 FM 12.25：五个频道、好运签、点歌台、回信、分享海报与隐藏彩蛋，一封只写给DHY的圣诞来信。">
 <meta name="author" content="烬繆">
 <meta property="og:type" content="website">
 <meta property="og:title" content="圣诞电台">
-<meta property="og:description" content="给 DHY 的一封电波：四个频道、点歌台、回信、分享海报与隐藏彩蛋。">
+<meta property="og:description" content="给 DHY 的一封电波：五个频道、点歌台、回信、分享海报与隐藏彩蛋。">
 <meta property="og:url" content="https://10086j-lt.github.io/christmas-radio/">
 <meta property="og:locale" content="zh_CN">
 <meta property="og:site_name" content="烬繆">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="圣诞电台">
-<meta name="twitter:description" content="给 DHY 的一封电波：四个频道、点歌台、回信、分享海报与隐藏彩蛋。">
+<meta name="twitter:description" content="给 DHY 的一封电波：五个频道、点歌台、回信、分享海报与隐藏彩蛋。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23172a20'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='%23ffd38a' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23ffd38a'/%3E%3Cpath d='M32 14v18' stroke='%23ffd38a' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
 <title>圣诞电台</title>
 <!--
@@ -975,6 +975,11 @@
     font-size: 14px; letter-spacing: .10em; color: #263a2e;
   }
   .drawer-section-title span { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 7.5px; letter-spacing: .14em; color: #a33539; }
+  details.drawer-section > summary.drawer-section-title { cursor: pointer; user-select: none; list-style: none; }
+  details.drawer-section > summary.drawer-section-title::-webkit-details-marker { display: none; }
+  details.drawer-section > summary.drawer-section-title::after { content: "展开"; margin-left: auto; font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 8px; letter-spacing: .12em; color: #a33539; }
+  details.drawer-section[open] > summary.drawer-section-title::after { content: "收起"; }
+  details.drawer-section:not([open]) > summary.drawer-section-title { margin-bottom: 0; }
   .drawer-note { position: relative; z-index: 1; margin-top: 16px; padding-top: 10px; border-top: 1px dashed rgba(120, 92, 55, .28); font-size: 9.5px; line-height: 1.7; letter-spacing: .02em; color: #8a7356; }
   .about-card { position: relative; z-index: 1; padding: 13px 13px 11px; border-radius: 16px; border: 1px solid rgba(120, 92, 55, .22); background: rgba(255, 250, 240, .55); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5); }
   .about-author { font-family: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", Georgia, serif; font-size: 17px; letter-spacing: .10em; color: #263a2e; }
@@ -1211,7 +1216,7 @@
               </div>
               <div class="glass-foot">
                 <span class="signal-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-                <span id="progressLabel">已收听 0 / 4</span>
+                <span id="progressLabel">5 个频道 · 随时可听</span>
               </div>
             </div>
           </div>
@@ -1233,7 +1238,7 @@
             </div>
             <div class="dial-copy">
               <b>TUNING</b>
-              <span>拖动旋钮或刻度调频<br>听完 4 个频道解锁 <em>12.25</em></span>
+              <span>拖动旋钮或刻度调频<br>5 个频道 · <em>12.25</em> 有一封来信</span>
             </div>
           </div>
         </div>
@@ -1242,7 +1247,7 @@
 
     <div class="under">
       <div class="under-actions">
-        <button class="mini-btn is-hidden" id="openLetterBtn" type="button">✦ 查看来信</button>
+        <button class="mini-btn" id="openLetterBtn" type="button">✦ 读信</button>
         <button class="mini-btn" id="jukeboxBtn" type="button">♪ 点歌台</button>
         <button class="mini-btn" id="replyBtn" type="button">✎ 回信</button>
         <button class="mini-btn" id="shareBtn" type="button">↗ 分享</button>
@@ -1485,12 +1490,12 @@
       </div>
       <button class="sheet-close" id="menuClose" type="button" aria-label="关闭更多菜单">✕</button>
     </div>
-    <section class="drawer-section">
-      <div class="drawer-section-title">节目单 <span>PROGRAMS</span></div>
+    <details class="drawer-section">
+      <summary class="drawer-section-title">节目单 <span>PROGRAMS</span></summary>
       <div class="program-list" id="programList"></div>
-    </section>
-    <section class="drawer-section">
-      <div class="drawer-section-title">设置 <span>SETTINGS</span></div>
+    </details>
+    <details class="drawer-section">
+      <summary class="drawer-section-title">设置 <span>SETTINGS</span></summary>
       <div class="setting-row">
         <div class="setting-copy">
           <span class="setting-name">雪花飘落</span>
@@ -1505,9 +1510,9 @@
         </div>
         <button class="switch" id="soundToggle" type="button" role="switch" aria-checked="true" aria-label="声音"></button>
       </div>
-    </section>
-    <section class="drawer-section" id="customBlessSection">
-      <div class="drawer-section-title">自定义祝福 <span>CUSTOM WISHES</span></div>
+    </details>
+    <details class="drawer-section" id="customBlessSection">
+      <summary class="drawer-section-title">自定义祝福 <span>CUSTOM WISHES</span></summary>
       <div class="about-card">
         <div class="about-author">把祝福换成你们自己的话</div>
         <p class="about-text">保存并启用后，「信末祝福」会替换来信里的那句祝福；「频道祝福」按顺序替换 5 个频道滚动显示的文案，留空则用默认；下面每行会进入「好运签」，最多 8 条。</p>
@@ -1523,9 +1528,9 @@
         <p class="about-text about-status" id="customBlessStatus" role="status">当前使用默认祝福</p>
         <p class="about-text">自定义内容只保存在当前浏览器，不会上传；点「复制自定义祝福链接」发给对方，或下载专属 HTML，都能把同一份祝福带走。最多 8 条好运签。</p>
       </div>
-    </section>
-    <section class="drawer-section" id="myRepliesSection">
-      <div class="drawer-section-title">我的回信 <span>MY REPLIES</span></div>
+    </details>
+    <details class="drawer-section" id="myRepliesSection">
+      <summary class="drawer-section-title">我的回信 <span>MY REPLIES</span></summary>
       <div class="about-card">
         <div class="about-author">你寄出的回信，都留在这里</div>
         <p class="about-text">每次寄出的回信都会保存在这台设备的浏览器里；打开这页，就能看到自己写过的内容。</p>
@@ -1533,9 +1538,9 @@
         <p class="about-text about-status" id="myReplyEmpty" role="status">还没有寄出的回信。</p>
         <p class="about-text">只保存在当前浏览器；清除网站数据或换设备后，这里不会自动带过去。需要文件备份时，可使用下方的文件夹存档。</p>
       </div>
-    </section>
-    <section class="drawer-section" id="replyArchiveSection">
-      <div class="drawer-section-title">回信档案 <span>REPLY ARCHIVE</span></div>
+    </details>
+    <details class="drawer-section" id="replyArchiveSection">
+      <summary class="drawer-section-title">回信档案 <span>REPLY ARCHIVE</span></summary>
       <div class="about-card">
         <div class="about-author">所有回信，留在我的文件夹</div>
         <p class="about-text">选择或新建一个文件夹，之后你在这个网页里写出的回信，以及你打开的回信链接，都会自动保存成 txt 文件。</p>
@@ -1544,9 +1549,9 @@
         <p class="about-text">这是本机浏览器文件夹存档：只有在本页写出的回信、以及你在这台设备上打开的回信链接，才会存入；文件只保存在本机，不会上传。</p>
         <p class="about-text">仅支持桌面版 Chrome / Edge 的文件夹授权；手机浏览器可能不支持。</p>
       </div>
-    </section>
-    <section class="drawer-section">
-      <div class="drawer-section-title">关于 / 分享约定 <span>ABOUT</span></div>
+    </details>
+    <details class="drawer-section">
+      <summary class="drawer-section-title">关于 / 分享约定 <span>ABOUT</span></summary>
       <div class="about-card">
         <div class="about-author">作者 · 烬繆</div>
         <div class="about-lead">免费分享 · 请勿转售</div>
@@ -1554,8 +1559,8 @@
         <p class="about-text">页面原创界面、文案与合成配乐署名烬繆；Silent Night、Jingle Bells、We Wish You a Merry Christmas 为传统公版圣诞颂歌，由本页实时合成为器乐版。</p>
         <p class="about-text">免责声明：页面在浏览器本地运行，不上传姓名、回信或收听记录。因设备与浏览器不同，显示和音色会有差异；在法律允许的范围内，本作品按现状免费提供，作者不对使用或分享产生的间接损失承担责任。</p>
       </div>
-    </section>
-    <div class="drawer-note">节目单会跟随收听进度更新；点击频道可直接调台。雪花与声音设置即时生效。</div>
+    </details>
+    <div class="drawer-note">点开分组即可使用；所有更改都保存在本机。</div>
   </aside>
 </div>
 
@@ -1664,9 +1669,7 @@
   let tuning = 0;
   let current = -1;
   let scanning = false;
-  let visited = [false, false, false, false];
   let luckDeck = [];
-  let specialUnlocked = false;
   let hiddenSongUnlocked = false;
   let letterTitleTapCount = 0;
   let letterTitleTapTimer = null;
@@ -1688,7 +1691,7 @@
   let snowRaf = null;
   let dragging = false, dragKind = '', dragStartX = 0, dragStartTuning = 0, dragRect = null, dragSpan = 240;
   let tuneAnim = null, tuneToken = 0, tuneTargetPos = 0;
-  let typeTimer = null, letterTimer = null, toastTimer = null, bootTimer = null;
+  let typeTimer = null, letterTimer = null, toastTimer = null;
 
   /* ================= DOM ================= */
   const glass = $('glass');
@@ -1702,7 +1705,6 @@
   const stationLabel = $('stationLabel');
   const stationName = $('stationName');
   const messageEl = $('message');
-  const progressLabel = $('progressLabel');
   const presetsEl = $('presets');
   const openLetterBtn = $('openLetterBtn');
   const cover = $('cover');
@@ -2074,7 +2076,7 @@
       b.type = 'button';
       b.className = 'preset' + (st.special ? ' is-special' : '');
       b.dataset.index = String(i);
-      b.innerHTML = '<span class="p-freq">' + st.freq + '</span><span class="p-name">' + (st.special ? '锁定' : st.name) + '</span>';
+      b.innerHTML = '<span class="p-freq">' + st.freq + '</span><span class="p-name">' + (st.special ? '心愿' : st.name) + '</span>';
       b.addEventListener('click', function () { onPreset(i); });
       presetsEl.appendChild(b);
       presetEls.push(b);
@@ -2107,20 +2109,9 @@
       const b = presetEls[i];
       const st = STATIONS[i];
       b.classList.toggle('is-active', i === current);
-      b.classList.toggle('is-visited', i < SPECIAL && visited[i]);
-      b.classList.toggle('is-locked', st.special && !specialUnlocked);
-      b.classList.toggle('is-unlocked', st.special && specialUnlocked);
       const nameEl = b.querySelector('.p-name');
-      if (nameEl) nameEl.textContent = st.special ? (specialUnlocked ? '心愿' : '锁定') : st.name;
+      if (nameEl) nameEl.textContent = st.special ? '心愿' : st.name;
     }
-    if (openLetterBtn) {
-      const show = specialUnlocked;
-      openLetterBtn.classList.toggle('is-hidden', !show);
-    }
-  }
-  function updateProgress() {
-    const n = visited.filter(Boolean).length;
-    progressLabel.textContent = specialUnlocked ? '已收听 ' + n + ' / 4 · 12.25 已解锁' : '已收听 ' + n + ' / 4';
   }
   function setMessageInstant(text) {
     if (typeTimer) { clearInterval(typeTimer); typeTimer = null; }
@@ -2308,7 +2299,7 @@
     }
   }
 
-  // 四个频道的原创配乐（每个函数返回一轮的秒数）
+  // 频道与点歌台的原创配乐（每个函数返回一轮的秒数）
   const SCORES = [
     // 08.8 雪夜：清亮的八音盒琶音
     function (ac, bus, t0) {
@@ -2772,64 +2763,34 @@
   function cancelAutoLetter() {
     if (letterTimer) { clearTimeout(letterTimer); letterTimer = null; }
   }
-  function cancelBoot() {
-    if (bootTimer) { clearTimeout(bootTimer); bootTimer = null; }
-  }
   function selectStation(idx) {
     scanning = false;
     cancelAutoLetter();
     if (playingSong >= 0) { playingSong = -1; updateJukeboxUI(); }
     const st = STATIONS[idx];
-    if (idx === SPECIAL && !specialUnlocked) {
-      current = -1;
-      renderTune();
-      updatePresetUI();
-      stopStationAudio();
-      noiseTo(0.012, 1300);
-      stationName.textContent = '12.25 · 尚未解锁';
-      stationLabel.textContent = '12.25 未解锁';
-      typeMessage('这个频道还藏着惊喜。先把前四个频道都听一遍吧。');
-      showToast('12.25 心愿频道尚未解锁');
-      return;
-    }
     current = idx;
     renderTune();
     if (idx < SPECIAL) {
-      if (!visited[idx]) visited[idx] = true;
       stationName.textContent = st.freq + ' · ' + st.name + '频道';
       typeMessage(stationMessage(idx));
       startStationAudio(idx);
       updatePresetUI();
-      updateProgress();
-      const all = visited.every(Boolean);
-      if (all && !specialUnlocked) unlockSpecial();
     } else {
       stationName.textContent = '12.25 · 心愿频道';
       typeMessage(stationMessage(idx));
       startStationAudio(SPECIAL);
       updatePresetUI();
-      updateProgress();
       noiseTo(0.003, 1500);
-      showToast('正在为你读一封来信…', 1800);
+      showToast('正在为你读一封来信…', 1400);
       letterTimer = setTimeout(function () {
         letterTimer = null;
         if (powered && current === SPECIAL) openLetter();
-      }, 1500);
+      }, 500);
     }
-  }
-  function unlockSpecial() {
-    if (specialUnlocked) return;
-    specialUnlocked = true;
-    updatePresetUI();
-    updateProgress();
-    updateJukeboxUI();
-    chime();
-    showToast('✦ 12.25 已解锁 · 来信里藏着一个秘密', 2400);
   }
   function onPreset(idx) {
     if (!powered) return;
     resumeAudio();
-    cancelBoot();
     cancelAutoLetter();
     if (playingSong >= 0) { playingSong = -1; updateJukeboxUI(); }
     stopStationAudio();
@@ -2842,7 +2803,6 @@
   }
   function startScan() {
     if (!powered) return;
-    cancelBoot();
     cancelTuneAnim();
     cancelAutoLetter();
     if (playingSong >= 0) { playingSong = -1; updateJukeboxUI(); }
@@ -2942,7 +2902,6 @@
   function powerOn() {
     if (powered) return;
     powered = true;
-    cancelBoot();
     cancelTuneAnim();
     cancelAutoLetter();
     document.body.classList.add('powered');
@@ -2950,21 +2909,14 @@
     cover.setAttribute('aria-hidden', 'true');
     initAudio();
     resumeAudio();
-    updateNoiseForTune();
-    noiseTo(0.022, 1700);
-    bootTimer = setTimeout(function () {
-      bootTimer = null;
-      current = -1;
-      scanning = true;
-      updatePresetUI();
-      animateTune(STATIONS[0].pos, 1000, function () { selectStation(0); });
-    }, 700);
+    tuning = STATIONS[0].pos;
+    selectStation(0);
   }
   powerBtn.addEventListener('click', powerOn);
 
   /* ================= 来信 ================= */
   function openLetter() {
-    if (!specialUnlocked || letterOpen) return;
+    if (letterOpen) return;
     letterOpen = true;
     letterShownOnce = true;
     resetLetterTitleTaps();
@@ -3724,7 +3676,6 @@ function makeQR(text, opts) {
   }
   function openJukebox(trigger) {
     if (!powered) return;
-    cancelBoot();
     cancelAutoLetter();
     jukeboxOpen = true;
     jukeboxReturnFocus = trigger || jukeboxBtn;
@@ -4177,7 +4128,6 @@ function makeQR(text, opts) {
   }
   function openReply(trigger) {
     if (!powered) return;
-    if (!specialUnlocked && !(savedReply && savedReply.text)) { showToast('先收听完四个频道、看过 12.25 的来信，再写回信吧'); return; }
     cancelAutoLetter();
     replyOpen = true;
     replyReturnFocus = trigger || replyBtn;
@@ -4264,7 +4214,10 @@ function makeQR(text, opts) {
     syncInert();
     openMenu();
     const section = $('myRepliesSection');
-    if (section) setTimeout(function () { try { section.scrollIntoView({ block: 'start' }); } catch (e) {} }, 80);
+    if (section) {
+      if (section.tagName === 'DETAILS') section.open = true;
+      setTimeout(function () { try { section.scrollIntoView({ block: 'start' }); } catch (e) {} }, 80);
+    }
   }
   function resetReplyCompose() {
     if (!replyOpen) return;
@@ -4579,20 +4532,14 @@ function makeQR(text, opts) {
       b.type = 'button';
       b.className = 'program-row';
       b.dataset.program = String(i);
-      let meta = '未收听', go = '调台 ›', locked = false;
       const isCurrent = current === i && !jukeboxPlaying;
-      if (i === SPECIAL && !specialUnlocked) {
-        meta = '听完 4 个频道解锁'; go = '锁定'; locked = true;
-      } else if (isCurrent) {
+      let meta = i === SPECIAL ? '心愿来信' : '频道';
+      let go = i === SPECIAL ? '读信 ›' : '调台 ›';
+      if (isCurrent) {
         meta = '正在收听'; go = '正在播放';
         b.classList.add('is-current');
         b.setAttribute('aria-current', 'true');
-      } else if (i === SPECIAL) {
-        meta = '已解锁'; go = '调台 ›';
-      } else if (visited[i]) {
-        meta = '已收听'; go = '重听 ›';
       }
-      if (locked) b.classList.add('is-locked');
       b.innerHTML = '<span class="program-freq">' + st.freq + '</span><span class="program-main"><span class="program-name">' + st.name + '频道</span><span class="program-meta">' + meta + '</span></span><span class="program-go">' + go + '</span>';
       b.addEventListener('click', function () { selectProgram(i); });
       programListEl.appendChild(b);
@@ -4606,7 +4553,7 @@ function makeQR(text, opts) {
     const playing = playingSong === HIDDEN_SONG_INDEX;
     if (playing) { eb.classList.add('is-current'); eb.setAttribute('aria-current', 'true'); }
     const eName = hiddenSongUnlocked ? hiddenSong.title + ' · 彩蛋' : '隐藏彩蛋';
-    const eMeta = playing ? '彩蛋播放中' : (hiddenSongUnlocked ? '隐藏曲目 · 已解锁' : (specialUnlocked ? '来信里轻点「圣诞快乐」五下' : '12.25 的来信里藏着秘密'));
+    const eMeta = playing ? '彩蛋播放中' : (hiddenSongUnlocked ? '隐藏曲目 · 已解锁' : '来信里轻点「圣诞快乐」五下');
     const eGo = playing ? '正在播放' : (hiddenSongUnlocked ? '播放 ›' : '隐藏');
     eb.innerHTML = '<span class="program-freq">✦</span><span class="program-main"><span class="program-name">' + eName + '</span><span class="program-meta">' + eMeta + '</span></span><span class="program-go">' + eGo + '</span>';
     eb.addEventListener('click', selectEasterProgram);
@@ -4618,7 +4565,7 @@ function makeQR(text, opts) {
   }
   function selectEasterProgram() {
     if (!hiddenSongUnlocked) {
-      showToast(specialUnlocked ? '轻点来信里的「圣诞快乐」五下，彩蛋才会出现哦。' : '先听完四个频道解锁 12.25，再到来信里找找。');
+      showToast('轻点来信里的「圣诞快乐」五下，彩蛋才会出现哦。');
       return;
     }
     closeMenu();
@@ -4648,6 +4595,13 @@ function makeQR(text, opts) {
   menuBtn.addEventListener('click', openMenu);
   menuClose.addEventListener('click', closeMenu);
   menuLayer.addEventListener('click', function (e) { if (e.target === menuLayer) closeMenu(); });
+  const menuGroups = menuDrawer ? Array.from(menuDrawer.querySelectorAll('details.drawer-section')) : [];
+  menuGroups.forEach(function (group) {
+    group.addEventListener('toggle', function () {
+      if (!group.open) return;
+      menuGroups.forEach(function (other) { if (other !== group && other.open) other.open = false; });
+    });
+  });
   snowToggle.addEventListener('click', function () { setSnowEnabled(!snowEnabled); });
   soundToggle.addEventListener('click', function () { setMuted(!audio.muted); });
 
@@ -4698,7 +4652,7 @@ function makeQR(text, opts) {
       nameEl.setAttribute('aria-label', '当前收件人 ' + NAME + '，点击改名');
     }
     const meta = document.querySelector('meta[name="description"]');
-    if (meta) meta.setAttribute('content', '圣诞电台 FM 12.25：四个频道、好运签、点歌台、回信、分享海报与隐藏彩蛋，一封只写给' + NAME + '的圣诞来信。');
+    if (meta) meta.setAttribute('content', '圣诞电台 FM 12.25：五个频道、好运签、点歌台、回信、分享海报与隐藏彩蛋，一封只写给' + NAME + '的圣诞来信。');
   }
   function withNameParam(url, name) {
     if (!url) return '';
@@ -4849,7 +4803,6 @@ function makeQR(text, opts) {
   buildPresets();
   buildSongList();
   updatePresetUI();
-  updateProgress();
   updateSoundBtn();
   renderTune();
 
