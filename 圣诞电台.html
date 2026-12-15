@@ -5005,6 +5005,7 @@ function makeQR(text, opts) {
     }
     if (shareOpen) renderShare();
     syncNameInUrl();
+    renderCustomBlessPreview();
     return true;
   }
   let nameReturnFocus = null;
