@@ -3390,7 +3390,7 @@ function makeQR(text, opts) {
     let base = '';
     if (SHARE_URL) base = SHARE_URL;
     else if (location.protocol === 'http:' || location.protocol === 'https:') base = location.href.split('#')[0];
-    return base ? withNameParam(base, NAME) : '';
+    return base ? withCustomBlessParam(withNameParam(base, NAME)) : '';
   }
   function loadShareUrl() {
     try { return localStorage.getItem(SHARE_KEY) || ''; } catch (e) { return ''; }
@@ -3820,6 +3820,15 @@ function makeQR(text, opts) {
       history.replaceState(null, '', u.href);
     } catch (e) {}
   }
+  function withCustomBlessParam(url) {
+    if (!url) return '';
+    if (!customBlessActive()) return url;
+    try {
+      const u = new URL(url);
+      u.searchParams.set('bless', b64urlEncode(JSON.stringify({ l: customBless.letter || '', b: customBless.lines || [] })));
+      return u.href;
+    } catch (e) { return url; }
+  }
   function customBlessingLink() {
     let base = baseShareUrl();
     if (!base && (location.protocol === 'http:' || location.protocol === 'https:')) base = location.href.split('#')[0];
@@ -4088,11 +4097,11 @@ function makeQR(text, opts) {
     renderReplyHistory();
   }
   function baseShareUrl() {
-    const saved = normalizeShareUrl(withNameParam(loadShareUrl(), NAME));
+    const saved = normalizeShareUrl(withCustomBlessParam(withNameParam(loadShareUrl(), NAME)));
     if (saved.url) return saved.url;
     const fallback = normalizeShareUrl(defaultShareUrl());
     if (fallback.url) return fallback.url;
-    const configured = normalizeShareUrl(withNameParam(SHARE_URL, NAME));
+    const configured = normalizeShareUrl(withCustomBlessParam(withNameParam(SHARE_URL, NAME)));
     return configured.url || '';
   }
   function b64urlEncode(text) {
