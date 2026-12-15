@@ -983,9 +983,10 @@
   .about-card .mini-btn { width: 100%; margin-top: 10px; min-height: 42px; padding: 0 10px; background: rgba(120, 92, 55, .12); color: #4b3a28; border-color: rgba(120, 92, 55, .4); box-shadow: none; letter-spacing: .06em; font-size: 11px; }
   .about-card .mini-btn:disabled { opacity: .5; cursor: default; }
   .about-card p.about-status { color: #4b3a28; }
-  .archive-label { display: block; margin: 10px 0 5px; font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 8px; letter-spacing: .12em; color: #a33539; }
-  .about-card .archive-input { display: block; width: 100%; min-height: 44px; margin: 0 0 4px; padding: 8px 10px; border-radius: 12px; border: 1px solid rgba(120, 92, 55, .38); background: rgba(255, 252, 245, .72); color: #2f3d32; font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 12px; line-height: 1.45; letter-spacing: .02em; }
-  .about-card .archive-input:focus { outline: 2px solid #c9964f; outline-offset: 1px; }
+  .my-reply-list { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 4px; }
+  .my-reply-item { padding: 10px 12px; border-radius: 14px; border: 1px solid rgba(120, 92, 55, .22); background: rgba(255, 252, 245, .6); }
+  .my-reply-time { margin-bottom: 4px; font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 8px; letter-spacing: .08em; color: #a33539; }
+  .my-reply-text { margin: 0; color: #3c342c; font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
 
   .program-list { display: flex; flex-direction: column; gap: 8px; }
   .program-row {
@@ -1396,10 +1397,11 @@
       </div>
       <div class="reply-sent-actions">
         <button class="mini-btn" id="replyAgain" type="button">再写一封</button>
+        <button class="mini-btn" id="replyHistoryBtn" type="button">我的回信</button>
         <button class="mini-btn solid" id="replyDone" type="button">回到电台</button>
       </div>
     </div>
-    <div class="sheet-note">这封回信只保存在这台设备上，不会上传到任何服务器。</div>
+    <div class="sheet-note">这封回信只保存在这台设备上，不会上传；全部回信可在「更多 → 我的回信」查看。</div>
   </section>
 </div>
 
@@ -1499,6 +1501,16 @@
         <button class="switch" id="soundToggle" type="button" role="switch" aria-checked="true" aria-label="声音"></button>
       </div>
     </section>
+    <section class="drawer-section" id="myRepliesSection">
+      <div class="drawer-section-title">我的回信 <span>MY REPLIES</span></div>
+      <div class="about-card">
+        <div class="about-author">你寄出的回信，都留在这里</div>
+        <p class="about-text">每次寄出的回信都会保存在这台设备的浏览器里；打开这页，就能看到自己写过的内容。</p>
+        <div class="my-reply-list" id="myReplyList"></div>
+        <p class="about-text about-status" id="myReplyEmpty" role="status">还没有寄出的回信。</p>
+        <p class="about-text">只保存在当前浏览器；清除网站数据或换设备后，这里不会自动带过去。需要文件备份时，可使用下方的文件夹存档。</p>
+      </div>
+    </section>
     <section class="drawer-section" id="replyArchiveSection">
       <div class="drawer-section-title">回信档案 <span>REPLY ARCHIVE</span></div>
       <div class="about-card">
@@ -1506,23 +1518,8 @@
         <p class="about-text">选择或新建一个文件夹，之后你在这个网页里写出的回信，以及你打开的回信链接，都会自动保存成 txt 文件。</p>
         <button class="mini-btn" id="replyDirPick" type="button">选择回信文件夹</button>
         <p class="about-text about-status" id="replyDirStatus" role="status">尚未选择文件夹</p>
-        <p class="about-text">这是本机浏览器文件夹存档：别的设备写出的回信需要你把回信链接在这台设备打开后才会存入。若要让所有访客自动提交，请使用下面的「跨设备回信」。</p>
+        <p class="about-text">这是本机浏览器文件夹存档：只有在本页写出的回信、以及你在这台设备上打开的回信链接，才会存入；文件只保存在本机，不会上传。</p>
         <p class="about-text">仅支持桌面版 Chrome / Edge 的文件夹授权；手机浏览器可能不支持。</p>
-      </div>
-    </section>
-    <section class="drawer-section" id="replyServiceSection">
-      <div class="drawer-section-title">跨设备回信 <span>WEB SUBMIT</span></div>
-      <div class="about-card">
-        <div class="about-author">所有访客的回信，自动进我的文件夹</div>
-        <p class="about-text">把本机 Node 回信服务提供的「网页提交地址」和「写入口令」填在下面。访客打开你的「收信链接」后，回信会自动提交到你的电脑。</p>
-        <label class="archive-label" for="replyServiceUrl">网页提交地址</label>
-        <input class="archive-input" id="replyServiceUrl" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…/api/reply 或 http://192.168.1.5:8787/api/reply">
-        <label class="archive-label" for="replyServiceToken">写入口令</label>
-        <input class="archive-input" id="replyServiceToken" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="从 reply-server.config.json 读取 token">
-        <button class="mini-btn" id="replyServiceSave" type="button">保存并测试连接</button>
-        <button class="mini-btn" id="copyReplyServiceLinkBtn" type="button">复制收信链接</button>
-        <p class="about-text about-status" id="replyServiceStatus" role="status">尚未配置跨设备收信服务</p>
-        <p class="about-text">页面由本机 Node 服务直接提供时，会自动读取地址与口令；使用 GitHub Pages 页面时，请把「收信链接」发给访客。HTTPS 页面不能向 HTTP 地址提交，公网使用需要 HTTPS 隧道，或直接分享本机服务提供的页面地址。</p>
       </div>
     </section>
     <section class="drawer-section">
@@ -1532,7 +1529,7 @@
         <div class="about-lead">免费分享 · 请勿转售</div>
         <p class="about-text">欢迎把这份电台原样转发给朋友；请勿付费售卖、二次收费、删除或遮盖作者署名。</p>
         <p class="about-text">页面原创界面、文案与合成配乐署名烬繆；Silent Night、Jingle Bells、We Wish You a Merry Christmas 为传统公版圣诞颂歌，由本页实时合成为器乐版。</p>
-        <p class="about-text">免责声明：页面默认在浏览器本地运行；若站长配置了跨设备回信服务，访客提交的回信会发送到该服务并由站长保存在本机文件夹，否则回信只留在当前设备。页面不上传姓名、回信或收听记录到其他服务器。因设备与浏览器不同，显示和音色会有差异；在法律允许的范围内，本作品按现状免费提供，作者不对使用或分享产生的间接损失承担责任。</p>
+        <p class="about-text">免责声明：页面在浏览器本地运行，不上传姓名、回信或收听记录。因设备与浏览器不同，显示和音色会有差异；在法律允许的范围内，本作品按现状免费提供，作者不对使用或分享产生的间接损失承担责任。</p>
       </div>
     </section>
     <div class="drawer-note">节目单会跟随收听进度更新；点击频道可直接调台。雪花与声音设置即时生效。</div>
@@ -1574,6 +1571,7 @@
   const SHARE_URL = ''; // 可选：部署后的页面网址；留空时会读取 http(s) 地址栏，本地 file:// 打开时需要手动填写
   const SHARE_KEY = 'christmas-radio-share-v1';
   const REPLY_KEY = 'christmas-radio-reply-v1';
+  const REPLY_HISTORY_KEY = 'christmas-radio-reply-history-v1';
   const NAME_KEY = 'christmas-radio-name-v1';
   const DEFAULT_NAME = 'DHY';
   const SNOW_KEY = 'christmas-radio-snow-v1';
@@ -1657,8 +1655,7 @@
   let playingSong = -1;
   let savedReply = null;
   let replyDirHandle = null, replyDirPerm = '', replyArchiveLast = '', replyDirReady = null, replyDirUnsupported = false;
-  let replyService = { endpoint: '', token: '', source: '' };
-  let replyServiceLast = '';
+  let replyHistory = [];
   let posterCanvas = null;
   let lastInboxHash = '';
   let qrTimer = null;
@@ -1745,11 +1742,9 @@
   const replySavedNote = $('replySavedNote');
   const replyDirPick = $('replyDirPick');
   const replyDirStatus = $('replyDirStatus');
-  const replyServiceUrlInput = $('replyServiceUrl');
-  const replyServiceTokenInput = $('replyServiceToken');
-  const replyServiceSave = $('replyServiceSave');
-  const replyServiceStatus = $('replyServiceStatus');
-  const copyReplyServiceLinkBtn = $('copyReplyServiceLinkBtn');
+  const myReplyList = $('myReplyList');
+  const myReplyEmpty = $('myReplyEmpty');
+  const replyHistoryBtn = $('replyHistoryBtn');
   const replySend = $('replySend');
   const replyCancel = $('replyCancel');
   const replySent = $('replySent');
@@ -3623,138 +3618,57 @@ function makeQR(text, opts) {
   jukeboxLayer.addEventListener('click', function (e) { if (e.target === jukeboxLayer) closeJukebox(); });
 
   // ---------- 回信 ----------
-  function normalizeReplyEndpoint(value) {
-    const raw = String(value || '').trim();
-    if (!raw) return '';
-    if (raw.charAt(0) === '/') return raw;
+  function loadReplyHistory() {
     try {
-      const u = new URL(raw);
-      if (u.protocol === 'http:' || u.protocol === 'https:') return u.href;
-    } catch (e) {}
-    return '';
+      const raw = localStorage.getItem(REPLY_HISTORY_KEY);
+      if (!raw) return [];
+      const arr = JSON.parse(raw);
+      if (!Array.isArray(arr)) return [];
+      return arr
+        .filter(function (item) { return item && typeof item.text === 'string' && item.text.trim() && isFinite(item.at); })
+        .map(function (item) { return { text: item.text.trim().slice(0, 300), at: Number(item.at) }; })
+        .sort(function (a, b) { return b.at - a.at; })
+        .slice(0, 2000);
+    } catch (e) { return []; }
   }
-  function updateReplyServiceStatus(message) {
-    if (!replyServiceStatus) return;
-    if (message) { replyServiceStatus.textContent = message; return; }
-    if (!replyService.endpoint) { replyServiceStatus.textContent = '尚未配置跨设备收信服务'; return; }
-    if (replyService.source === 'node') replyServiceStatus.textContent = '已由本机 Node 服务自动配置，访客回信会提交到本机';
-    else if (replyService.source === 'link') replyServiceStatus.textContent = '已从收信链接读取服务地址，访客回信会自动提交';
-    else replyServiceStatus.textContent = '已保存服务地址；请把「收信链接」发给访客';
+  function persistReplyHistory() {
+    try { localStorage.setItem(REPLY_HISTORY_KEY, JSON.stringify(replyHistory)); } catch (e) {}
   }
-  function readReplyServiceConfig() {
-    let endpoint = '', token = '', source = '';
-    const metaE = document.querySelector('meta[name="reply-endpoint"]');
-    const metaT = document.querySelector('meta[name="reply-token"]');
-    if (metaE && metaE.content) {
-      endpoint = normalizeReplyEndpoint(metaE.content);
-      token = metaT ? metaT.content : '';
-      source = 'node';
+  function formatReplyHistoryTime(ts) {
+    const d = new Date(Number(ts));
+    if (isNaN(d.getTime())) return '';
+    function p2(n) { return String(n).padStart(2, '0'); }
+    return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes());
+  }
+  function renderReplyHistory() {
+    if (!myReplyList || !myReplyEmpty) return;
+    myReplyList.textContent = '';
+    if (!replyHistory.length) {
+      myReplyEmpty.classList.remove('is-hidden');
+      return;
     }
-    try {
-      const params = new URLSearchParams(location.search);
-      const queryEndpoint = normalizeReplyEndpoint(params.get('replyEndpoint') || '');
-      if (queryEndpoint) {
-        endpoint = queryEndpoint;
-        if (params.get('replyToken') !== null) token = params.get('replyToken') || '';
-        source = 'link';
-      } else if (params.get('replyToken') !== null && source !== 'node') {
-        token = params.get('replyToken') || '';
-      }
-    } catch (e) {}
-    if (!endpoint) {
-      try {
-        const saved = JSON.parse(localStorage.getItem(REPLY_SERVICE_KEY) || 'null');
-        if (saved && normalizeReplyEndpoint(saved.endpoint)) {
-          endpoint = normalizeReplyEndpoint(saved.endpoint);
-          token = typeof saved.token === 'string' ? saved.token : '';
-          source = 'local';
-        }
-      } catch (e) {}
-    }
-    replyService = { endpoint: endpoint, token: token, source: source };
-    if (replyServiceUrlInput) replyServiceUrlInput.value = endpoint;
-    if (replyServiceTokenInput) replyServiceTokenInput.value = token;
-    updateReplyServiceStatus();
+    myReplyEmpty.classList.add('is-hidden');
+    replyHistory.forEach(function (item) {
+      const card = document.createElement('article');
+      card.className = 'my-reply-item';
+      const time = document.createElement('div');
+      time.className = 'my-reply-time';
+      time.textContent = formatReplyHistoryTime(item.at);
+      const body = document.createElement('p');
+      body.className = 'my-reply-text';
+      body.textContent = item.text;
+      card.appendChild(time);
+      card.appendChild(body);
+      myReplyList.appendChild(card);
+    });
   }
-  async function requestReplyService(payload) {
-    if (!replyService.endpoint) return { ok: false, error: 'not configured' };
-    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const timer = controller ? setTimeout(function () { controller.abort(); }, 9000) : null;
-    try {
-      const response = await fetch(replyService.endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(Object.assign({ token: replyService.token, source: 'web', name: NAME }, payload)),
-        signal: controller ? controller.signal : undefined,
-        keepalive: true
-      });
-      let data = null;
-      try { data = await response.json(); } catch (e) {}
-      if (!response.ok) return { ok: false, error: (data && data.error) || ('HTTP ' + response.status) };
-      return data || { ok: true };
-    } catch (e) {
-      return { ok: false, error: e && e.name === 'AbortError' ? 'timeout' : 'network' };
-    } finally { if (timer) clearTimeout(timer); }
-  }
-  async function saveReplyServiceConfig() {
-    const endpoint = normalizeReplyEndpoint(replyServiceUrlInput ? replyServiceUrlInput.value : '');
-    const token = replyServiceTokenInput ? replyServiceTokenInput.value.trim() : '';
-    if (!endpoint) { updateReplyServiceStatus('地址无效：请填写 http(s)://… 或 /api/reply'); showToast('请先填写有效的网页提交地址'); return; }
-    replyService = { endpoint: endpoint, token: token, source: 'local' };
-    if (replyServiceUrlInput) replyServiceUrlInput.value = endpoint;
-    try { localStorage.setItem(REPLY_SERVICE_KEY, JSON.stringify({ endpoint: endpoint, token: token })); } catch (e) {}
-    updateReplyServiceStatus('正在测试连接…');
-    if (replyServiceSave) replyServiceSave.disabled = true;
-    try {
-      const result = await requestReplyService({ test: true });
-      if (result && result.ok) {
-        updateReplyServiceStatus('连接成功，回信会自动提交到服务');
-        showToast('跨设备回信服务连接成功');
-      } else {
-        updateReplyServiceStatus('连接失败：' + ((result && result.error) || '请检查地址、口令、CORS 与网络'));
-        showToast('连接失败，请检查服务地址与口令');
-      }
-    } finally {
-      if (replyServiceSave) replyServiceSave.disabled = false;
-    }
-  }
-  async function submitReplyToService(text) {
-    if (!replyService.endpoint) return;
-    const result = await requestReplyService({ text: text, clientAt: new Date().toISOString() });
-    if (result && result.ok) {
-      replyServiceLast = (result && result.id) || '';
-      updateReplyServiceStatus('最近一封回信已提交' + (replyServiceLast ? '：' + replyServiceLast : ''));
-    } else {
-      updateReplyServiceStatus('提交失败：' + ((result && result.error) || '网络错误'));
-      showToast('回信已保存在本机，但跨设备收信服务未送达', 2600);
-    }
-  }
-  function copyReplyServiceLink() {
-    const endpoint = normalizeReplyEndpoint(replyServiceUrlInput ? replyServiceUrlInput.value : replyService.endpoint);
-    const token = (replyServiceTokenInput ? replyServiceTokenInput.value : replyService.token).trim();
-    if (!endpoint) { showToast('请先填写网页提交地址'); return; }
-    let base = '';
-    if (location.protocol === 'http:' || location.protocol === 'https:') base = location.href;
-    else if (SHARE_URL) base = SHARE_URL;
-    if (!base) { showToast('请从线上页面生成收信链接'); return; }
-    try {
-      const u = new URL(base);
-      u.hash = '';
-      u.searchParams.delete('replyEndpoint');
-      u.searchParams.delete('replyToken');
-      if (endpoint.charAt(0) !== '/') {
-        u.searchParams.set('replyEndpoint', endpoint);
-        if (token) u.searchParams.set('replyToken', token);
-      }
-      copyText(u.href).then(function (ok) {
-        showToast(ok ? '收信链接已复制，请发给访客' : '复制失败，请手动复制地址栏');
-      });
-    } catch (e) { showToast('收信链接生成失败'); }
-  }
-  function initReplyService() {
-    readReplyServiceConfig();
-    if (replyServiceSave) replyServiceSave.addEventListener('click', saveReplyServiceConfig);
-    if (copyReplyServiceLinkBtn) copyReplyServiceLinkBtn.addEventListener('click', copyReplyServiceLink);
+  function addReplyToHistory(text, at) {
+    const clean = String(text || '').trim().slice(0, 300);
+    if (!clean) return;
+    replyHistory.unshift({ text: clean, at: Number(at) || Date.now() });
+    replyHistory = replyHistory.slice(0, 2000);
+    persistReplyHistory();
+    renderReplyHistory();
   }
   const REPLY_DIR_DB_NAME = 'christmas-radio-reply-archive';
   function replyArchiveStamp(date) {
@@ -3912,7 +3826,13 @@ function makeQR(text, opts) {
   }
   function initReplyState() {
     savedReply = loadSavedReply();
+    replyHistory = loadReplyHistory();
+    if (!replyHistory.length && savedReply && savedReply.text) {
+      replyHistory = [{ text: savedReply.text, at: Number(savedReply.at) || Date.now() }];
+      persistReplyHistory();
+    }
     if (savedReply && savedReply.text) replyBtn.classList.add('has-dot');
+    renderReplyHistory();
   }
   function baseShareUrl() {
     const saved = normalizeShareUrl(withNameParam(loadShareUrl(), NAME));
@@ -4000,6 +3920,7 @@ function makeQR(text, opts) {
     }
     replyMsg.textContent = '';
     savedReply = saveReply(text);
+    addReplyToHistory(text, savedReply.at);
     replyBtn.classList.add('has-dot');
     replyInput.value = text;
     replySavedNote.textContent = '你上次寄出的回信：「' + text + '」';
@@ -4014,7 +3935,6 @@ function makeQR(text, opts) {
     typeMessage('回信已收到：' + text);
     showToast('回信已寄往 12.25 频道 ✦');
     archiveReply('outgoing', text, savedReply && savedReply.at);
-    submitReplyToService(text);
   }
   function finishReply() {
     if (!replyOpen) return;
@@ -4026,6 +3946,19 @@ function makeQR(text, opts) {
     syncInert();
     focusSoft(replyBtn);
     showToast('电台回音：今晚的电波会记得你 ✦');
+  }
+  function openMyReplyHistory() {
+    if (!replyOpen) return;
+    replyOpen = false;
+    replyLayer.classList.remove('is-open');
+    replyLayer.setAttribute('aria-hidden', 'true');
+    replyMsg.textContent = '';
+    replyReturnFocus = null;
+    if (letterOpen) closeLetter();
+    syncInert();
+    openMenu();
+    const section = $('myRepliesSection');
+    if (section) setTimeout(function () { try { section.scrollIntoView({ block: 'start' }); } catch (e) {} }, 80);
   }
   function resetReplyCompose() {
     if (!replyOpen) return;
@@ -4102,6 +4035,7 @@ function makeQR(text, opts) {
   replySend.addEventListener('click', sendReply);
   replyAgain.addEventListener('click', resetReplyCompose);
   replyDone.addEventListener('click', finishReply);
+  if (replyHistoryBtn) replyHistoryBtn.addEventListener('click', openMyReplyHistory);
   replyLayer.addEventListener('click', function (e) { if (e.target === replyLayer) closeReply(); });
   shareReplyBtn.addEventListener('click', shareReply);
   copyReplyBtn.addEventListener('click', function () {
@@ -4599,9 +4533,9 @@ function makeQR(text, opts) {
   try { if (localStorage.getItem(SNOW_KEY) === 'off') snowEnabled = false; } catch (e) {}
   updateMenuSettings();
   initSnow();
+  try { localStorage.removeItem('christmas-radio-reply-service-v1'); } catch (e) {}
   initReplyState();
   initReplyArchive();
-  initReplyService();
   handleIncomingReplyFromHash();
   buildLights();
   buildMarks();
