@@ -904,6 +904,11 @@
     background: linear-gradient(135deg, #a43738, #7c2427); color: #fdf2df;
     border-color: #8a2f2f; box-shadow: none; letter-spacing: .06em; font-size: 12px;
   }
+  .html-trigger {
+    width: 100%; min-height: 44px; margin-top: 8px; padding: 0 10px;
+    background: rgba(255, 250, 240, .55); color: #4b3a28;
+    border-color: rgba(120, 92, 55, .4); box-shadow: none; letter-spacing: .06em; font-size: 12px;
+  }
   .poster-preview { position: relative; z-index: 1; display: flex; justify-content: center; }
   .poster-preview img { display: block; width: auto; max-width: 100%; max-height: min(56svh, 480px); border-radius: 14px; box-shadow: 0 16px 34px rgba(60, 35, 10, .3); }
   .poster-actions { position: relative; z-index: 1; display: flex; gap: 8px; margin-top: 12px; }
@@ -1326,10 +1331,11 @@
           <button class="mini-btn" id="saveQrBtn" type="button">保存二维码</button>
         </div>
         <button class="mini-btn poster-trigger" id="posterBtn" type="button">生成分享海报</button>
+        <button class="mini-btn html-trigger" id="downloadHtmlBtn" type="button">⬇ 下载专属 HTML</button>
         <p class="share-note" id="shareNote">扫码即可打开这份圣诞电台。</p>
       </div>
     </div>
-    <div class="sheet-note">分享链接会自动带上当前名字；如果当前是本地文件打开，请先把 HTML 放到任意静态托管（或你的网站空间）得到网址，再粘贴到上面。</div>
+    <div class="sheet-note">分享链接会自动带上当前名字；如果当前是本地文件打开，请先把 HTML 放到任意静态托管（或你的网站空间）得到网址，再粘贴到上面。也可以点「下载专属 HTML」：它会把当前名字固定进文件，直接发文件即可，对方离线也能打开，改名与分享入口会在文件里隐藏。</div>
   </section>
 </div>
 
@@ -1657,6 +1663,7 @@
   const copyShareBtn = $('copyShareBtn');
   const saveQrBtn = $('saveQrBtn');
   const posterBtn = $('posterBtn');
+  const downloadHtmlBtn = $('downloadHtmlBtn');
   const qrBoxEl = $('qrBox');
   const posterLayer = $('posterLayer');
   const posterSheet = $('posterSheet');
@@ -3206,6 +3213,54 @@ function makeQR(text, opts) {
     renderShare();
     openPoster(posterBtn);
   });
+  function personalJsLiteral(value) {
+    return JSON.stringify(String(value)).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+  }
+  function personalHtmlEscape(value) {
+    return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function personalSafeName(name) {
+    const safe = String(name || 'DHY').replace(/[\\/:*?"<>|\s]+/g, '_').replace(/^\.+/, '').slice(0, 24);
+    return safe || 'DHY';
+  }
+  async function generatePersonalHtml() {
+    if (!NAME) return;
+    if (downloadHtmlBtn) { downloadHtmlBtn.disabled = true; downloadHtmlBtn.textContent = '正在生成…'; }
+    try {
+      let source = '';
+      try {
+        const response = await fetch(location.href.split('#')[0], { cache: 'no-store' });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        source = await response.text();
+      } catch (e) {
+        showToast('生成失败：请通过线上 http(s) 地址打开本页后再试', 2800);
+        return;
+      }
+      if (!/  const DEFAULT_NAME = '[^']*';\n/.test(source) || source.indexOf('  let NAME = readInitialName();') === -1 || source.indexOf('</head>') === -1) {
+        showToast('当前页面版本暂不支持生成，请刷新后再试', 2400);
+        return;
+      }
+      const literal = personalJsLiteral(NAME);
+      source = source.replace(/  const DEFAULT_NAME = '[^']*';\n/, '  const DEFAULT_NAME = ' + literal + ';\n');
+      source = source.replace('  let NAME = readInitialName();', '  let NAME = DEFAULT_NAME;');
+      source = source.replace(/^<meta (?:property="og:|name="twitter:)[^\n]*\n/gm, '');
+      const safeName = personalHtmlEscape(NAME);
+      source = source.replace(/<title>[^<]*<\/title>/, function () { return '<title>圣诞电台 · ' + safeName + '</title>'; });
+      source = source.replace(/<meta name="description" content="[^"]*">/, function () { return '<meta name="description" content="圣诞电台 FM 12.25 · 一封只写给' + safeName + '的专属圣诞来信。">'; });
+      const headExtra = '<meta name="robots" content="noindex, nofollow">\n<style id="personal-doc-style">\n  #nameBtn, #shareBtn, #shareLayer, #nameLayer, #posterLayer, #replyQrLayer, .reply-share-row { display: none !important; }\n</style>\n';
+      source = source.replace('</head>', headExtra + '</head>');
+      const blob = new Blob([source], { type: 'text/html;charset=utf-8' });
+      const filename = 'christmas_radio_for_' + personalSafeName(NAME) + '.html';
+      if (!downloadBlob(blob, filename)) {
+        showToast('生成失败：浏览器不支持文件下载', 2400);
+        return;
+      }
+      showToast('专属 HTML 已生成：' + filename, 2800);
+    } finally {
+      if (downloadHtmlBtn) { downloadHtmlBtn.disabled = false; downloadHtmlBtn.textContent = '⬇ 下载专属 HTML'; }
+    }
+  }
+  if (downloadHtmlBtn) downloadHtmlBtn.addEventListener('click', generatePersonalHtml);
   copyShareBtn.addEventListener('click', function () {
     const info = normalizeShareUrl(shareUrlInput.value);
     if (!info.url) {
