@@ -1008,6 +1008,7 @@
   .custom-channel-row { display: flex; align-items: center; gap: 8px; margin-top: 7px; }
   .custom-channel-name { flex: 0 0 68px; font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 8px; letter-spacing: .08em; color: #a33539; }
   .custom-channel-row .custom-input { flex: 1; width: auto; min-width: 0; min-height: 38px; padding: 6px 9px; font-size: 12px; }
+  .suggestion-hp { position: absolute; left: -9999px; top: auto; width: 1px; height: 1px; overflow: hidden; }
   .custom-template-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   .custom-template-row .custom-label { margin: 0; }
   .custom-template-btn { padding: 5px 10px; border-radius: 999px; border: 1px solid rgba(120, 92, 55, .32); background: rgba(255, 250, 240, .7); color: #4b3a28; font-family: inherit; font-size: 10px; letter-spacing: .02em; cursor: pointer; }
@@ -1638,6 +1639,23 @@
         <p class="about-text">备份文件只保存在本机，由你自行保管；页面不会上传。</p>
       </div>
     </details>
+    <details class="drawer-section" id="suggestionSection">
+      <summary class="drawer-section-title">建议箱 <span>SUGGESTIONS</span></summary>
+      <div class="about-card">
+        <div class="about-author">想改什么，告诉电台</div>
+        <p class="about-text">哪里不顺手、想加什么内容，都可以写在这里；提交后会发到作者的邮箱。</p>
+        <label class="custom-label" for="suggestionInput">你的建议</label>
+        <textarea class="custom-textarea" id="suggestionInput" maxlength="500" placeholder="例如：某个频道的声音、流程或文案…"></textarea>
+        <label class="custom-label" for="suggestionName">怎么称呼你（可留空）</label>
+        <input class="custom-input" id="suggestionName" type="text" maxlength="24" autocomplete="off" placeholder="匿名也可以">
+        <div class="suggestion-hp" aria-hidden="true">
+          <label>请不要填写这一项 <input id="suggestionHoney" name="_honey" tabindex="-1" autocomplete="off"></label>
+        </div>
+        <button class="mini-btn solid" id="suggestionSubmit" type="button">提交建议</button>
+        <p class="about-text about-status" id="suggestionStatus" role="status">填写建议后点提交</p>
+        <p class="about-text">提交会通过 FormSubmit 表单服务发送到 3438354044@qq.com；请勿填写密码、身份证等敏感信息。如果自动提交失败，也可以 <a href="mailto:3438354044@qq.com?subject=%E5%9C%A3%E8%AF%9E%E7%94%B5%E5%8F%B0%E5%BB%BA%E8%AE%AE">直接发邮件</a>。</p>
+      </div>
+    </details>
     <details class="drawer-section">
       <summary class="drawer-section-title">关于 / 分享约定 <span>ABOUT</span></summary>
       <div class="about-card">
@@ -1693,6 +1711,7 @@
   const SNOW_KEY = 'christmas-radio-snow-v1';
   const VOLUME_KEY = 'christmas-radio-volume-v1';
   const QUIET_FX_KEY = 'christmas-radio-quiet-fx-v1';
+  const SUGGESTION_ENDPOINT = 'https://formsubmit.co/ajax/3438354044@qq.com';
   const CUSTOM_BLESS_KEY = 'christmas-radio-custom-blessing-v1';
   const DEFAULT_LETTER_HIGHLIGHT = '愿你所念皆如愿，所行皆坦途。';
   const CUSTOM_BLESS_SEED = null; // 生成专属 HTML 时会把当前自定义祝福写入这里
@@ -1773,6 +1792,7 @@
   let snowEnabled = true;
   let audioVolume = 0.9;
   let quietFx = false;
+  let suggestionSending = false;
   let playingSong = -1;
   let savedReply = null;
   let replyDirHandle = null, replyDirPerm = '', replyArchiveLast = '', replyDirReady = null, replyDirUnsupported = false;
@@ -1879,6 +1899,11 @@
   const backupImportBtn = $('backupImportBtn');
   const backupImportInput = $('backupImportInput');
   const backupStatus = $('backupStatus');
+  const suggestionInput = $('suggestionInput');
+  const suggestionName = $('suggestionName');
+  const suggestionHoney = $('suggestionHoney');
+  const suggestionSubmit = $('suggestionSubmit');
+  const suggestionStatus = $('suggestionStatus');
   const letterHighlightEl = $('letterHighlight');
   const customLetterInput = $('customLetterBless');
   const customChannelInputs = Array.from(document.querySelectorAll('.custom-channel-input'));
@@ -4162,6 +4187,62 @@ function makeQR(text, opts) {
       if (backupImportInput) backupImportInput.value = '';
     }
   }
+  // ---------- 建议箱 ----------
+  async function submitSuggestion() {
+    if (!suggestionInput || suggestionSending) return;
+    const text = suggestionInput.value.trim();
+    const name = suggestionName ? suggestionName.value.trim() : '';
+    if (!text) {
+      if (suggestionStatus) suggestionStatus.textContent = '先写一点建议再提交吧。';
+      try { suggestionInput.focus(); } catch (e) {}
+      return;
+    }
+    if (suggestionHoney && suggestionHoney.value) return;
+    suggestionSending = true;
+    if (suggestionSubmit) { suggestionSubmit.disabled = true; suggestionSubmit.textContent = '正在提交…'; }
+    if (suggestionStatus) suggestionStatus.textContent = '正在提交建议…';
+    try {
+      const payload = {
+        _subject: '圣诞电台建议箱 · ' + (name || '匿名'),
+        _template: 'table',
+        _captcha: 'false',
+        _honey: suggestionHoney ? suggestionHoney.value : '',
+        name: name || '匿名',
+        message: text,
+        page: (location.origin && location.origin !== 'null' ? location.origin + location.pathname : location.href.split('#')[0]),
+        submittedAt: new Date().toISOString()
+      };
+      const body = new URLSearchParams();
+      Object.keys(payload).forEach(function (key) { body.append(key, payload[key]); });
+      // 使用表单编码 + 仅 Accept 头，避免触发跨域预检；FormSubmit 的 AJAX 接口接收这种格式。
+      const response = await fetch(SUGGESTION_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Accept': 'application/json' },
+        body: body.toString()
+      });
+      let data = null;
+      try { data = await response.json(); } catch (e) {}
+      const ok = response.ok && data && (data.success === true || data.success === 'true' || data.ok === true);
+      if (!ok) {
+        const reason = data && (data.message || data.error) ? String(data.message || data.error).slice(0, 100) : ('HTTP ' + response.status);
+        throw new Error(reason);
+      }
+      suggestionInput.value = '';
+      if (suggestionName) suggestionName.value = '';
+      if (suggestionStatus) suggestionStatus.textContent = '建议已提交，谢谢你！';
+      showToast('建议已发出，谢谢', 2200);
+    } catch (error) {
+      if (suggestionStatus) suggestionStatus.textContent = '提交未成功，请稍后再试，或直接发邮件到 3438354044@qq.com。';
+      showToast('建议提交失败，请稍后再试或直接发邮件', 2400);
+    } finally {
+      suggestionSending = false;
+      if (suggestionSubmit) { suggestionSubmit.disabled = false; suggestionSubmit.textContent = '提交建议'; }
+    }
+  }
+  function initSuggestionBox() {
+    if (suggestionSubmit) suggestionSubmit.addEventListener('click', submitSuggestion);
+    if (suggestionInput) suggestionInput.addEventListener('input', function () { if (suggestionStatus && suggestionStatus.textContent !== '填写建议后点提交' && suggestionStatus.textContent.indexOf('已提交') === 0) suggestionStatus.textContent = '填写建议后点提交'; });
+  }
   function initBackup() {
     if (backupExport) backupExport.addEventListener('click', exportBackup);
     if (backupImportBtn && backupImportInput) backupImportBtn.addEventListener('click', function () { backupImportInput.click(); });
@@ -5105,6 +5186,7 @@ function makeQR(text, opts) {
   try { localStorage.removeItem('christmas-radio-reply-service-v1'); } catch (e) {}
   initCustomBlessing();
   initBackup();
+  initSuggestionBox();
   initReplyState();
   initReplyArchive();
   handleIncomingReplyFromHash();
