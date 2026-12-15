@@ -10,16 +10,16 @@
 <meta name="description" content="圣诞电台 FM 12.25：四个频道、好运签、点歌台、回信、分享海报与隐藏彩蛋，一封只写给DHY的圣诞来信。">
 <meta name="author" content="烬繆">
 <meta property="og:type" content="website">
-<meta property="og:title" content="圣诞电台 · DHY">
+<meta property="og:title" content="圣诞电台">
 <meta property="og:description" content="给 DHY 的一封电波：四个频道、点歌台、回信、分享海报与隐藏彩蛋。">
 <meta property="og:url" content="https://10086j-lt.github.io/christmas-radio/">
 <meta property="og:locale" content="zh_CN">
 <meta property="og:site_name" content="烬繆">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="圣诞电台 · DHY">
+<meta name="twitter:title" content="圣诞电台">
 <meta name="twitter:description" content="给 DHY 的一封电波：四个频道、点歌台、回信、分享海报与隐藏彩蛋。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23172a20'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='%23ffd38a' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23ffd38a'/%3E%3Cpath d='M32 14v18' stroke='%23ffd38a' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
-<title>圣诞电台 · DHY</title>
+<title>圣诞电台</title>
 <!--
   圣诞电台 · FM 12.25 —— 原创单文件圣诞祝福页
   · 无外部库、无外部字体、无音频文件，全部画面与配乐由 HTML / CSS / JS 现场生成
@@ -3429,10 +3429,6 @@ function makeQR(text, opts) {
   function personalHtmlEscape(value) {
     return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
-  function personalSafeName(name) {
-    const safe = String(name || 'DHY').replace(/[\\/:*?"<>|\s]+/g, '_').replace(/^\.+/, '').slice(0, 24);
-    return safe || 'DHY';
-  }
   async function generatePersonalHtml() {
     if (!NAME) return;
     if (downloadHtmlBtn) { downloadHtmlBtn.disabled = true; downloadHtmlBtn.textContent = '正在生成…'; }
@@ -3468,10 +3464,10 @@ function makeQR(text, opts) {
         "  function withNameParam(url, name) {\n    if (!url) return '';\n    try {\n      const u = new URL(url);\n      if (name && name !== SHARE_TARGET_DEFAULT_NAME) u.searchParams.set('name', name);\n      else u.searchParams.delete('name');"
       );
       const safeName = personalHtmlEscape(NAME);
-      source = source.replace(/<title>[^<]*<\/title>/, function () { return '<title>圣诞电台 · ' + safeName + '</title>'; });
+      source = source.replace(/<title>[^<]*<\/title>/, function () { return '<title>圣诞电台</title>'; });
       source = source.replace(/<meta name="description" content="[^"]*">/, function () { return '<meta name="description" content="圣诞电台 FM 12.25 · 一封只写给' + safeName + '的专属圣诞来信。">'; });
       const blob = new Blob([source], { type: 'text/html;charset=utf-8' });
-      const filename = 'christmas_radio_for_' + personalSafeName(NAME) + '.html';
+      const filename = '圣诞电台.html';
       if (!downloadBlob(blob, filename)) {
         showToast('生成失败：浏览器不支持文件下载', 2400);
         return;
@@ -4133,7 +4129,7 @@ function makeQR(text, opts) {
 
   // ---------- 自定义名字 ----------
   function syncNameMeta() {
-    document.title = '圣诞电台 · ' + NAME;
+    document.title = '圣诞电台';
     const letterEl = $('letter');
     if (letterEl) letterEl.setAttribute('aria-label', '给' + NAME + '的圣诞来信');
     const nameEl = $('nameBtn');
