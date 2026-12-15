@@ -987,6 +987,10 @@
   .my-reply-item { padding: 10px 12px; border-radius: 14px; border: 1px solid rgba(120, 92, 55, .22); background: rgba(255, 252, 245, .6); }
   .my-reply-time { margin-bottom: 4px; font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 8px; letter-spacing: .08em; color: #a33539; }
   .my-reply-text { margin: 0; color: #3c342c; font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .custom-label { display: block; margin: 10px 0 5px; font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 8px; letter-spacing: .12em; color: #a33539; }
+  .custom-input, .custom-textarea { display: block; width: 100%; padding: 8px 10px; border-radius: 12px; border: 1px solid rgba(120, 92, 55, .38); background: rgba(255, 252, 245, .72); color: #2f3d32; font-family: inherit; font-size: 13px; line-height: 1.55; letter-spacing: .02em; }
+  .custom-textarea { min-height: 96px; resize: vertical; }
+  .about-card .custom-input:focus, .about-card .custom-textarea:focus { outline: 2px solid #c9964f; outline-offset: 1px; }
 
   .program-list { display: flex; flex-direction: column; gap: 8px; }
   .program-row {
@@ -1297,7 +1301,7 @@
       <span>愿飘落的雪花，</span>
       <span>捎去最温暖的祝福。</span>
     </p>
-    <p class="letter-highlight">愿你所念皆如愿，所行皆坦途。</p>
+    <p class="letter-highlight" id="letterHighlight">愿你所念皆如愿，所行皆坦途。</p>
     <p class="letter-ps">P.S. 这封电波没有有效期。愿你在往后每一个普通的日子里，也能想起今晚的这点微光。</p>
     <div class="letter-sign">—— 来自 12.25 频道的最后一封电波</div>
     <div class="letter-receipt" aria-hidden="true">
@@ -1501,6 +1505,22 @@
         <button class="switch" id="soundToggle" type="button" role="switch" aria-checked="true" aria-label="声音"></button>
       </div>
     </section>
+    <section class="drawer-section" id="customBlessSection">
+      <div class="drawer-section-title">自定义祝福 <span>CUSTOM WISHES</span></div>
+      <div class="about-card">
+        <div class="about-author">把祝福换成你们自己的话</div>
+        <p class="about-text">保存并启用后，上面的「信末祝福」会替换来信里的那句祝福；下面每行会进入「好运签」，最多 8 条。</p>
+        <label class="custom-label" for="customLetterBless">信末祝福</label>
+        <input class="custom-input" id="customLetterBless" type="text" maxlength="48" autocomplete="off" placeholder="愿你喜欢的，都越来越好。">
+        <label class="custom-label" for="customLuckLines">好运签祝福（一行一条）</label>
+        <textarea class="custom-textarea" id="customLuckLines" maxlength="480" placeholder="愿你喜欢的都陪你久一点。&#10;愿你在意的一切，都越来越好。"></textarea>
+        <button class="mini-btn solid" id="customBlessSave" type="button">保存并启用</button>
+        <button class="mini-btn" id="customBlessReset" type="button">恢复默认祝福</button>
+        <button class="mini-btn" id="customBlessLink" type="button">复制自定义祝福链接</button>
+        <p class="about-text about-status" id="customBlessStatus" role="status">当前使用默认祝福</p>
+        <p class="about-text">自定义内容只保存在当前浏览器，不会上传；点「复制自定义祝福链接」发给对方，或下载专属 HTML，都能把同一份祝福带走。最多 8 条好运签。</p>
+      </div>
+    </section>
     <section class="drawer-section" id="myRepliesSection">
       <div class="drawer-section-title">我的回信 <span>MY REPLIES</span></div>
       <div class="about-card">
@@ -1575,7 +1595,9 @@
   const NAME_KEY = 'christmas-radio-name-v1';
   const DEFAULT_NAME = 'DHY';
   const SNOW_KEY = 'christmas-radio-snow-v1';
-  const REPLY_SERVICE_KEY = 'christmas-radio-reply-service-v1';
+  const CUSTOM_BLESS_KEY = 'christmas-radio-custom-blessing-v1';
+  const DEFAULT_LETTER_HIGHLIGHT = '愿你所念皆如愿，所行皆坦途。';
+  const CUSTOM_BLESS_SEED = null; // 生成专属 HTML 时会把当前自定义祝福写入这里
 
   /* ================= 收件人名字 ================= */
   function normalizeName(raw) {
@@ -1656,6 +1678,7 @@
   let savedReply = null;
   let replyDirHandle = null, replyDirPerm = '', replyArchiveLast = '', replyDirReady = null, replyDirUnsupported = false;
   let replyHistory = [];
+  let customBless = { enabled: false, letter: '', lines: [] };
   let posterCanvas = null;
   let lastInboxHash = '';
   let qrTimer = null;
@@ -1745,6 +1768,13 @@
   const myReplyList = $('myReplyList');
   const myReplyEmpty = $('myReplyEmpty');
   const replyHistoryBtn = $('replyHistoryBtn');
+  const letterHighlightEl = $('letterHighlight');
+  const customLetterInput = $('customLetterBless');
+  const customLinesInput = $('customLuckLines');
+  const customBlessSave = $('customBlessSave');
+  const customBlessReset = $('customBlessReset');
+  const customBlessLink = $('customBlessLink');
+  const customBlessStatus = $('customBlessStatus');
   const replySend = $('replySend');
   const replyCancel = $('replyCancel');
   const replySent = $('replySent');
@@ -2118,7 +2148,7 @@
 
   /* ================= 音频：电台噪声 + 原创配乐 ================= */
   const audio = {
-    ctx: null, master: null, noiseSrc: null, noiseGain: null, noiseFilter: null,
+    ctx: null, master: null, sfxGain: null, fxDelay: null, noiseSrc: null, noiseGain: null, noiseFilter: null,
     stationBus: null, stationTimer: null, muted: false, pausedForVisibility: false
   };
   const NOTE = {
@@ -2143,6 +2173,22 @@
       comp.attack.value = 0.005; comp.release.value = 0.25;
       master.connect(comp); comp.connect(ac.destination);
       audio.ctx = ac; audio.master = master;
+
+      // 提示音独立总线：比配乐低，避免盖住音乐
+      const sfx = ac.createGain();
+      sfx.gain.value = 0.36;
+      sfx.connect(master);
+      audio.sfxGain = sfx;
+
+      // 配乐的轻微延迟/空间感
+      const fxDelay = ac.createDelay(1.2);
+      fxDelay.delayTime.value = 0.38;
+      const fxTone = ac.createBiquadFilter();
+      fxTone.type = 'lowpass'; fxTone.frequency.value = 1800;
+      const fxFeedback = ac.createGain(); fxFeedback.gain.value = 0.18;
+      const fxWet = ac.createGain(); fxWet.gain.value = 0.12;
+      fxDelay.connect(fxTone); fxTone.connect(fxFeedback); fxFeedback.connect(fxDelay); fxTone.connect(fxWet); fxWet.connect(master);
+      audio.fxDelay = fxDelay;
 
       // 收音机噪声
       const len = Math.floor(ac.sampleRate * 2);
@@ -2177,7 +2223,7 @@
     const near = nearestStation(tuning);
     const d = Math.abs(tuning - STATIONS[near].pos);
     const closeness = clamp(1 - d / 0.09, 0, 1);
-    noiseTo(0.012 + 0.08 * (1 - closeness), 1500 + 500 * closeness);
+    noiseTo(0.006 + 0.024 * (1 - closeness), 1300 + 300 * closeness);
   }
 
   function sine(ac, bus, freq, when, dur, vol, type) {
@@ -2195,7 +2241,7 @@
   }
   function bell(ac, bus, freq, when, dur, vol) {
     if (!ac || !bus) return;
-    const partials = [[1, 1], [2.005, 0.30], [3.01, 0.13], [4.17, 0.055]];
+    const partials = [[1, 1], [2.005, 0.26], [3.01, 0.10], [4.17, 0.035]];
     for (let i = 0; i < partials.length; i++) {
       const m = partials[i][0], a = partials[i][1];
       const o = ac.createOscillator();
@@ -2267,9 +2313,19 @@
         { bass: 'C3', pad: ['C4', 'G4'], arp: ['C4', 'E4', 'G4', 'B4', 'E5', 'B4', 'G4', 'E4'] },
         { bass: 'A2', pad: ['A3', 'E4'], arp: ['A3', 'C4', 'E4', 'G4', 'C5', 'G4', 'E4', 'C4'] },
         { bass: 'F2', pad: ['F3', 'C4'], arp: ['F3', 'A3', 'C4', 'E4', 'A4', 'E4', 'C4', 'A3'] },
-        { bass: 'G2', pad: ['G3', 'D4'], arp: ['G3', 'B3', 'D4', 'E4', 'G4', 'E4', 'D4', 'B3'] }
+        { bass: 'G2', pad: ['G3', 'D4'], arp: ['G3', 'B3', 'D4', 'E4', 'G4', 'E4', 'D4', 'B3'] },
+        { bass: 'F2', pad: ['F3', 'C4', 'A4'], arp: ['F3', 'A3', 'C4', 'F4', 'A4', 'F4', 'C4', 'A3'] },
+        { bass: 'G2', pad: ['G3', 'D4', 'B4'], arp: ['G3', 'B3', 'D4', 'G4', 'B4', 'G4', 'D4', 'B3'] },
+        { bass: 'C3', pad: ['C4', 'E4', 'G4'], arp: ['C4', 'E4', 'G4', 'C5', 'E5', 'C5', 'G4', 'E4'] },
+        { bass: 'A2', pad: ['A3', 'E4', 'C5'], arp: ['A3', 'C4', 'E4', 'A4', 'C5', 'A4', 'E4', 'C4'] }
       ];
-      for (let b = 0; b < 4; b++) {
+      const high = [
+        [['A4', 2], ['C5', 2]],
+        [['B4', 2], ['D5', 2]],
+        [['G4', 1], ['C5', 1], ['E5', 2]],
+        [['E5', 2], ['C5', 2]]
+      ];
+      for (let b = 0; b < bars.length; b++) {
         const st = t0 + b * beat * 4;
         pad(ac, bus, NOTE[bars[b].bass], st, beat * 4 * 1.02, 0.040);
         bars[b].pad.forEach(n => pad(ac, bus, NOTE[n], st, beat * 4 * 1.02, 0.017));
@@ -2278,43 +2334,55 @@
           pluck(ac, bus, NOTE[n], st + k * beat / 2, beat * 1.05, 0.034);
           if (k === 0 || k === 4) bell(ac, bus, NOTE[n] * 2, st + k * beat / 2, beat * 2.3, 0.022);
         }
+        if (b >= 4) forEachNote(high[b - 4], st, beat, (n, t, d) => bell(ac, bus, NOTE[n], t, d * 1.4, 0.018));
       }
-      return beat * 16 + 0.8;
+      return beat * 32;
     },
     // 09.6 炉火：暖垫音 + 低音钟琴
     function (ac, bus, t0) {
       const beat = 0.62;
-      const chords = [['C3', 'G3', 'E4'], ['A2', 'E3', 'C4'], ['F2', 'C4', 'A3'], ['G2', 'D3', 'B3']];
+      const chords = [
+        ['C3', 'G3', 'E4'], ['A2', 'E3', 'C4'], ['F2', 'C4', 'A3'], ['G2', 'D3', 'B3'],
+        ['F2', 'C4', 'A3'], ['G2', 'D3', 'B3'], ['C3', 'G3', 'E4'], ['A2', 'E3', 'C4']
+      ];
       const melody = [
         [['E5', 2], ['D5', 2]],
         [['C5', 2], ['A4', 2]],
         [['A4', 1], ['C5', 1], ['F5', 2]],
-        [['D5', 2], ['B4', 2]]
+        [['D5', 2], ['B4', 2]],
+        [['A4', 2], ['C5', 2]],
+        [['B4', 2], ['D5', 2]],
+        [['E5', 2], ['G5', 2]],
+        [['C5', 2], ['A4', 2]]
       ];
-      for (let b = 0; b < 4; b++) {
+      for (let b = 0; b < chords.length; b++) {
         const st = t0 + b * beat * 4;
         chords[b].forEach((n, i) => pad(ac, bus, NOTE[n], st, beat * 4 * 1.02, 0.034 - i * 0.006));
         forEachNote(melody[b], st, beat, (n, t, d) => bell(ac, bus, NOTE[n], t, d * 0.95, 0.040));
       }
-      return beat * 16 + 0.9;
+      return beat * 32;
     },
     // 10.1 钟声：空灵的管钟
     function (ac, bus, t0) {
       const beat = 0.58;
-      const roots = ['C3', 'A2', 'F2', 'G2'];
+      const roots = ['C3', 'A2', 'F2', 'G2', 'F2', 'G2', 'C3', 'A2'];
       const bars = [
         [['E5', 2], ['C5', 1], ['D5', 1]],
         [['G4', 1.5], ['A4', 0.5], ['B4', 1], ['G4', 1]],
         [['C5', 2], ['G4', 1], ['A4', 1]],
-        [['D5', 1], ['E5', 1], ['C5', 2]]
+        [['D5', 1], ['E5', 1], ['C5', 2]],
+        [['A4', 2], ['C5', 1], ['A4', 1]],
+        [['B4', 1.5], ['D5', 0.5], ['G4', 1], ['B4', 1]],
+        [['E5', 1], ['C5', 1], ['G4', 2]],
+        [['C5', 2], ['A4', 2]]
       ];
-      for (let b = 0; b < 4; b++) {
+      for (let b = 0; b < roots.length; b++) {
         const st = t0 + b * beat * 4;
         pad(ac, bus, NOTE[roots[b]], st, beat * 4 * 1.02, 0.036);
-        forEachNote(bars[b], st, beat, (n, t, d) => bell(ac, bus, NOTE[n], t, d * 0.96, 0.070));
-        bell(ac, bus, NOTE[bars[b][0][0]] / 2, st + beat * 2, beat * 2.2, 0.020);
+        forEachNote(bars[b], st, beat, (n, t, d) => bell(ac, bus, NOTE[n], t, d * 0.96, 0.046));
+        bell(ac, bus, NOTE[bars[b][0][0]] / 2, st + beat * 2, beat * 2.2, 0.018);
       }
-      return beat * 16 + 1.0;
+      return beat * 32;
     },
     // 11.2 星光：明亮的高音铃音
     function (ac, bus, t0) {
@@ -2323,15 +2391,23 @@
         { bass: 'C3', arp: ['E4', 'G4', 'C5', 'E5', 'G5', 'E5', 'C5', 'G4'] },
         { bass: 'A2', arp: ['E4', 'A4', 'C5', 'E5', 'A5', 'E5', 'C5', 'A4'] },
         { bass: 'F2', arp: ['F4', 'A4', 'C5', 'E5', 'F5', 'E5', 'C5', 'A4'] },
-        { bass: 'G2', arp: ['D4', 'G4', 'B4', 'D5', 'G5', 'D5', 'B4', 'G4'] }
+        { bass: 'G2', arp: ['D4', 'G4', 'B4', 'D5', 'G5', 'D5', 'B4', 'G4'] },
+        { bass: 'F2', arp: ['F4', 'A4', 'C5', 'E5', 'F5', 'E5', 'C5', 'A4'] },
+        { bass: 'G2', arp: ['D4', 'G4', 'B4', 'D5', 'G5', 'D5', 'B4', 'G4'] },
+        { bass: 'C3', arp: ['E4', 'G4', 'C5', 'E5', 'G5', 'E5', 'C5', 'G4'] },
+        { bass: 'A2', arp: ['E4', 'A4', 'C5', 'E5', 'A5', 'E5', 'C5', 'A4'] }
       ];
       const sparkle = [
         [['E5', 2], ['G5', 1], ['B5', 1]],
         [['C5', 2], ['E5', 1], ['A5', 1]],
         [['A5', 2], ['F5', 1], ['C5', 1]],
-        [['B4', 2], ['D5', 2]]
+        [['B4', 2], ['D5', 2]],
+        [['A5', 2], ['F5', 1], ['C5', 1]],
+        [['B4', 2], ['D5', 1], ['G5', 1]],
+        [['E5', 2], ['G5', 1], ['C6', 1]],
+        [['C5', 2], ['E5', 1], ['A5', 1]]
       ];
-      for (let b = 0; b < 4; b++) {
+      for (let b = 0; b < chords.length; b++) {
         const st = t0 + b * beat * 4;
         pad(ac, bus, NOTE[chords[b].bass], st, beat * 4 * 1.02, 0.032);
         for (let k = 0; k < 8; k++) {
@@ -2341,7 +2417,7 @@
         }
         forEachNote(sparkle[b], st, beat, (n, t, d) => bell(ac, bus, NOTE[n], t, d * 1.6, 0.048));
       }
-      return beat * 16 + 0.8;
+      return beat * 32;
     },
     // 12.25 心愿：完整的专属频道
     function (ac, bus, t0) {
@@ -2350,22 +2426,30 @@
         { bass: 'C3', arp: ['C4', 'E4', 'G4', 'B4', 'E5', 'B4', 'G4', 'E4'] },
         { bass: 'A2', arp: ['A3', 'C4', 'E4', 'G4', 'C5', 'G4', 'E4', 'C4'] },
         { bass: 'F2', arp: ['F3', 'A3', 'C4', 'E4', 'A4', 'E4', 'C4', 'A3'] },
-        { bass: 'G2', arp: ['G3', 'B3', 'D4', 'E4', 'G4', 'E4', 'D4', 'B3'] }
+        { bass: 'G2', arp: ['G3', 'B3', 'D4', 'E4', 'G4', 'E4', 'D4', 'B3'] },
+        { bass: 'F2', arp: ['F3', 'A3', 'C4', 'E4', 'A4', 'E4', 'C4', 'A3'] },
+        { bass: 'G2', arp: ['G3', 'B3', 'D4', 'E4', 'G4', 'E4', 'D4', 'B3'] },
+        { bass: 'C3', arp: ['C4', 'E4', 'G4', 'B4', 'E5', 'B4', 'G4', 'E4'] },
+        { bass: 'A2', arp: ['A3', 'C4', 'E4', 'G4', 'C5', 'G4', 'E4', 'C4'] }
       ];
       const melody = [
         [['E5', 1], ['G5', 1], ['E5', 1], ['D5', 1]],
         [['C5', 1], ['E5', 1], ['D5', 1], ['A4', 1]],
         [['A4', 1], ['C5', 1], ['F5', 1], ['E5', 1]],
-        [['D5', 1], ['B4', 1], ['D5', 2]]
+        [['D5', 1], ['B4', 1], ['D5', 2]],
+        [['A4', 1], ['C5', 1], ['F5', 1], ['E5', 1]],
+        [['D5', 1], ['B4', 1], ['D5', 1], ['G5', 1]],
+        [['E5', 1], ['G5', 1], ['C5', 1], ['E5', 1]],
+        [['A4', 1], ['C5', 1], ['E5', 2]]
       ];
-      for (let b = 0; b < 4; b++) {
+      for (let b = 0; b < chords.length; b++) {
         const st = t0 + b * beat * 4;
         pad(ac, bus, NOTE[chords[b].bass], st, beat * 4 * 1.02, 0.044);
         for (let k = 0; k < 8; k++) pluck(ac, bus, NOTE[chords[b].arp[k]], st + k * beat / 2, beat * 1.0, 0.036);
         forEachNote(melody[b], st, beat, (n, t, d) => bell(ac, bus, NOTE[n], t, d * 0.95, 0.058));
         bell(ac, bus, NOTE[chords[b].arp[4]] * 2, st, beat * 2.2, 0.026);
       }
-      return beat * 16 + 0.9;
+      return beat * 32;
     },
     // 点歌台 1：给涵悦的摇篮曲
     function (ac, bus, t0) {
@@ -2374,22 +2458,30 @@
         { bass: 'C3', pad: ['C4', 'E4', 'G4'], arp: ['C4', 'E4', 'G4', 'E4'] },
         { bass: 'A2', pad: ['A3', 'C4', 'E4'], arp: ['A3', 'C4', 'E4', 'C4'] },
         { bass: 'F2', pad: ['F3', 'A3', 'C4'], arp: ['F3', 'A3', 'C4', 'A3'] },
-        { bass: 'G2', pad: ['G3', 'B3', 'D4'], arp: ['G3', 'B3', 'D4', 'B3'] }
+        { bass: 'G2', pad: ['G3', 'B3', 'D4'], arp: ['G3', 'B3', 'D4', 'B3'] },
+        { bass: 'F2', pad: ['F3', 'A3', 'C4'], arp: ['F3', 'A3', 'C4', 'A3'] },
+        { bass: 'G2', pad: ['G3', 'B3', 'D4'], arp: ['G3', 'B3', 'D4', 'B3'] },
+        { bass: 'C3', pad: ['C4', 'E4', 'G4'], arp: ['C4', 'E4', 'G4', 'E4'] },
+        { bass: 'A2', pad: ['A3', 'C4', 'E4'], arp: ['A3', 'C4', 'E4', 'C4'] }
       ];
       const melody = [
         [['E5', 1.5], ['D5', 0.5], ['C5', 2]],
         [['A4', 1], ['C5', 1], ['E5', 2]],
         [['F5', 1.5], ['E5', 0.5], ['C5', 2]],
-        [['D5', 1], ['E5', 1], ['C5', 2]]
+        [['D5', 1], ['E5', 1], ['C5', 2]],
+        [['F5', 1.5], ['E5', 0.5], ['C5', 2]],
+        [['D5', 1], ['E5', 1], ['G5', 2]],
+        [['E5', 1.5], ['D5', 0.5], ['C5', 2]],
+        [['A4', 1], ['C5', 1], ['E5', 2]]
       ];
-      for (let b = 0; b < 4; b++) {
+      for (let b = 0; b < chords.length; b++) {
         const st = t0 + b * beat * 4;
         pad(ac, bus, NOTE[chords[b].bass], st, beat * 4 * 1.03, 0.036);
         chords[b].pad.forEach(n => pad(ac, bus, NOTE[n], st, beat * 4 * 1.03, 0.020));
         for (let k = 0; k < 4; k++) pluck(ac, bus, NOTE[chords[b].arp[k]], st + k * beat, beat * 2.2, 0.024);
         forEachNote(melody[b], st, beat, (n, t, d) => bell(ac, bus, NOTE[n], t, d * 1.05, 0.042));
       }
-      return beat * 16 + 1.0;
+      return beat * 32;
     },
     // 点歌台 2：雪橇铃儿响
     function (ac, bus, t0) {
@@ -2398,9 +2490,13 @@
         { bass: 'C3', arp: ['C4', 'E4', 'G4', 'C5', 'E5', 'C5', 'G4', 'E4'] },
         { bass: 'G2', arp: ['G3', 'B3', 'D4', 'G4', 'B4', 'G4', 'D4', 'B3'] },
         { bass: 'A2', arp: ['A3', 'C4', 'E4', 'A4', 'C5', 'A4', 'E4', 'C4'] },
-        { bass: 'F2', arp: ['F3', 'A3', 'C4', 'F4', 'A4', 'F4', 'C4', 'A3'] }
+        { bass: 'F2', arp: ['F3', 'A3', 'C4', 'F4', 'A4', 'F4', 'C4', 'A3'] },
+        { bass: 'F2', arp: ['F3', 'A3', 'C4', 'F4', 'A4', 'F4', 'C4', 'A3'] },
+        { bass: 'C3', arp: ['C4', 'E4', 'G4', 'C5', 'E5', 'C5', 'G4', 'E4'] },
+        { bass: 'G2', arp: ['G3', 'B3', 'D4', 'G4', 'B4', 'G4', 'D4', 'B3'] },
+        { bass: 'A2', arp: ['A3', 'C4', 'E4', 'A4', 'C5', 'A4', 'E4', 'C4'] }
       ];
-      for (let b = 0; b < 4; b++) {
+      for (let b = 0; b < chords.length; b++) {
         const st = t0 + b * beat * 4;
         pad(ac, bus, NOTE[chords[b].bass], st, beat * 4 * 1.02, 0.030);
         for (let k = 0; k < 8; k++) {
@@ -2415,44 +2511,56 @@
         bell(ac, bus, NOTE.C6, st + beat * 3, beat * 0.7, 0.014);
         bell(ac, bus, NOTE.E5 * 2, st + beat * 3 + beat / 2, beat * 0.7, 0.012);
       }
-      return beat * 16 + 0.8;
+      return beat * 32;
     },
     // 点歌台 3：星星落在屋顶
     function (ac, bus, t0) {
       const beat = 0.56;
-      const roots = ['C3', 'A2', 'F2', 'G2'];
+      const roots = ['C3', 'A2', 'F2', 'G2', 'F2', 'G2', 'C3', 'A2'];
       const twinkle = [
         ['C5', 'E5', 'G5', 'B5', 'C6', 'B5', 'G5', 'E5'],
         ['A4', 'C5', 'E5', 'G5', 'A5', 'G5', 'E5', 'C5'],
         ['F4', 'A4', 'C5', 'E5', 'F5', 'E5', 'C5', 'A4'],
-        ['G4', 'B4', 'D5', 'G5', 'B5', 'G5', 'D5', 'B4']
+        ['G4', 'B4', 'D5', 'G5', 'B5', 'G5', 'D5', 'B4'],
+        ['F4', 'A4', 'C5', 'E5', 'F5', 'E5', 'C5', 'A4'],
+        ['G4', 'B4', 'D5', 'G5', 'B5', 'G5', 'D5', 'B4'],
+        ['C5', 'E5', 'G5', 'B5', 'C6', 'B5', 'G5', 'E5'],
+        ['A4', 'C5', 'E5', 'G5', 'A5', 'G5', 'E5', 'C5']
       ];
       const melody = [
         [['E5', 2], ['G5', 1], ['C6', 1]],
         [['A5', 2], ['E5', 2]],
         [['F5', 1], ['A5', 1], ['C6', 2]],
-        [['G5', 1], ['D5', 1], ['G5', 2]]
+        [['G5', 1], ['D5', 1], ['G5', 2]],
+        [['F5', 1], ['A5', 1], ['C6', 2]],
+        [['G5', 1], ['D5', 1], ['G5', 2]],
+        [['E5', 2], ['G5', 1], ['C6', 1]],
+        [['A5', 2], ['E5', 2]]
       ];
-      for (let b = 0; b < 4; b++) {
+      for (let b = 0; b < roots.length; b++) {
         const st = t0 + b * beat * 4;
         pad(ac, bus, NOTE[roots[b]], st, beat * 4 * 1.03, 0.034);
         for (let k = 0; k < 8; k++) bell(ac, bus, NOTE[twinkle[b][k]], st + k * beat / 2, beat * 1.2, 0.030);
         forEachNote(melody[b], st, beat, (n, t, d) => bell(ac, bus, NOTE[n], t, d * 1.2, 0.036));
         bell(ac, bus, NOTE.C6 * 2, st, beat * 2.4, 0.012);
       }
-      return beat * 16 + 1.0;
+      return beat * 32;
     },
     // 点歌台彩蛋：余温
     function (ac, bus, t0) {
       const beat = 0.62;
-      const roots = ['C3', 'A2', 'F2', 'G2'];
+      const roots = ['C3', 'A2', 'F2', 'G2', 'F2', 'G2', 'C3', 'A2'];
       const rows = [
         { arp: ['C4', 'E4', 'G4', 'C5', 'E5', 'C5', 'G4', 'E4'], mel: [['E5', 2], ['G5', 1], ['C6', 1]] },
         { arp: ['A3', 'C4', 'E4', 'A4', 'C5', 'A4', 'E4', 'C4'], mel: [['A4', 2], ['C5', 2]] },
         { arp: ['F3', 'A3', 'C4', 'F4', 'A4', 'F4', 'C4', 'A3'], mel: [['F5', 1], ['A5', 1], ['C6', 2]] },
-        { arp: ['G3', 'B3', 'D4', 'G4', 'B4', 'G4', 'D4', 'B3'], mel: [['G5', 2], ['D5', 2]] }
+        { arp: ['G3', 'B3', 'D4', 'G4', 'B4', 'G4', 'D4', 'B3'], mel: [['G5', 2], ['D5', 2]] },
+        { arp: ['F3', 'A3', 'C4', 'F4', 'A4', 'F4', 'C4', 'A3'], mel: [['F5', 1], ['A5', 1], ['C6', 2]] },
+        { arp: ['G3', 'B3', 'D4', 'G4', 'B4', 'G4', 'D4', 'B3'], mel: [['G5', 2], ['D5', 2]] },
+        { arp: ['C4', 'E4', 'G4', 'C5', 'E5', 'C5', 'G4', 'E4'], mel: [['E5', 2], ['G5', 1], ['C6', 1]] },
+        { arp: ['A3', 'C4', 'E4', 'A4', 'C5', 'A4', 'E4', 'C4'], mel: [['A4', 2], ['C5', 2]] }
       ];
-      for (let b = 0; b < 4; b++) {
+      for (let b = 0; b < roots.length; b++) {
         const st = t0 + b * beat * 4;
         pad(ac, bus, NOTE[roots[b]], st, beat * 4 * 1.03, 0.036);
         for (let k = 0; k < 8; k++) {
@@ -2462,7 +2570,7 @@
         }
         forEachNote(rows[b].mel, st, beat, (n, t, d) => bell(ac, bus, NOTE[n], t, d * 1.05, 0.042));
       }
-      return beat * 16 + 1.2;
+      return beat * 32;
     },
     // 点歌台 4：Silent Night（英文圣诞颂歌）
     function (ac, bus, t0) {
@@ -2485,7 +2593,7 @@
         forEachNote(bar.mel, st, beat, (n, t, d) => bell(ac, bus, NOTE[n], t, d * 1.25, 0.055));
         bell(ac, bus, NOTE.C6, st, beat * 2.0, 0.012);
       }
-      return beat * 24 + 1.1;
+      return beat * 24;
     },
     // 点歌台 5：Jingle Bells（英文圣诞颂歌）
     function (ac, bus, t0) {
@@ -2508,7 +2616,7 @@
         forEachNote(bar.mel, st, beat, (n, t, d) => bell(ac, bus, NOTE[n], t, d * 0.95, 0.050));
         for (let k = 0; k < 4; k++) bell(ac, bus, NOTE.G5 * 2, st + k * beat, beat * 0.55, k % 2 ? 0.006 : 0.010);
       }
-      return beat * 32 + 0.8;
+      return beat * 32;
     },
     // 点歌台 6：We Wish You a Merry Christmas（英文圣诞颂歌）
     function (ac, bus, t0) {
@@ -2531,12 +2639,12 @@
         forEachNote(bar.mel, st, beat, (n, t, d) => bell(ac, bus, NOTE[n], t, d * 1.1, 0.050));
         bell(ac, bus, NOTE.C6, st + beat * 2, beat * 0.7, 0.008);
       }
-      return beat * 32 + 0.9;
+      return beat * 32;
     }
   ];
 
   function stopStationAudio() {
-    if (audio.stationTimer) { clearTimeout(audio.stationTimer); audio.stationTimer = null; }
+    if (audio.stationTimer) { clearInterval(audio.stationTimer); audio.stationTimer = null; }
     if (audio.stationBus && audio.ctx) {
       const old = audio.stationBus;
       audio.stationBus = null;
@@ -2552,24 +2660,37 @@
     const bus = ac.createGain();
     bus.gain.value = 0.0001;
     bus.connect(audio.master);
+    if (audio.fxDelay) bus.connect(audio.fxDelay);
     try { bus.gain.setTargetAtTime(0.85, ac.currentTime, 0.18); } catch (e) {}
     audio.stationBus = bus;
+    // 提前排程：循环点始终落在固定的音频时间上，避免 setTimeout 抖动造成卡顿。
+    let nextAt = ac.currentTime + 0.10;
     const run = function () {
       if (!audio.stationBus || audio.stationBus !== bus) return;
-      let dur = 8;
-      try { dur = score(ac, bus, ac.currentTime + 0.12); } catch (e) {}
-      audio.stationTimer = setTimeout(run, Math.max(400, dur * 1000 - 100));
+      if (nextAt < ac.currentTime - 0.05) nextAt = ac.currentTime + 0.08;
+      const horizon = ac.currentTime + 2.0;
+      let guard = 0;
+      while (nextAt < horizon && guard < 4) {
+        guard += 1;
+        let dur = 0;
+        try { dur = score(ac, bus, nextAt); } catch (e) { dur = 0; }
+        if (!(dur > 0.5)) dur = 8;
+        nextAt += dur;
+      }
     };
     run();
+    audio.stationTimer = setInterval(run, 120);
     noiseTo(noiseLevel, noiseFreq);
   }
   function startStationAudio(idx) {
-    startScoreAudio(SCORES[idx] || SCORES[0], idx === 1 ? 0.014 : 0.004, idx === 1 ? 850 : 1500);
+    const levels = [0.003, 0.004, 0.003, 0.003, 0.0025];
+    const freqs = [1500, 680, 1350, 1500, 1500];
+    startScoreAudio(SCORES[idx] || SCORES[0], levels[idx] || 0.003, freqs[idx] || 1500);
   }
   function pauseAudioForBackground() {
     if (!audio.ctx || audio.pausedForVisibility) return;
     audio.pausedForVisibility = true;
-    if (audio.stationTimer) { clearTimeout(audio.stationTimer); audio.stationTimer = null; }
+    if (audio.stationTimer) { clearInterval(audio.stationTimer); audio.stationTimer = null; }
     const oldBus = audio.stationBus;
     audio.stationBus = null;
     if (oldBus) { try { oldBus.disconnect(); } catch (e) {} }
@@ -2582,7 +2703,7 @@
     if (!powered) return;
     if (playingSong >= 0) {
       const song = JUKEBOX[playingSong];
-      if (song) startScoreAudio(SCORES[song.score], 0.004, 1500);
+      if (song) startScoreAudio(SCORES[song.score], 0.003, 1500);
     } else if (current >= 0) {
       startStationAudio(current);
     }
@@ -2590,10 +2711,10 @@
   function chime() {
     if (!audio.ctx || document.hidden) return;
     const ac = audio.ctx;
-    const bus = ac.createGain(); bus.gain.value = 0.85; bus.connect(audio.master);
+    const bus = ac.createGain(); bus.gain.value = 0.85; bus.connect(audio.sfxGain || audio.master);
     const t0 = ac.currentTime + 0.05;
     [1318.51, 1567.98, 1975.53, 2637.02].forEach(function (f, i) {
-      bell(ac, bus, f, t0 + i * 0.1, 1.4, 0.055);
+      bell(ac, bus, f, t0 + i * 0.1, 1.4, 0.040);
     });
     setTimeout(function () { try { bus.disconnect(); } catch (e) {} }, 4000);
   }
@@ -2660,7 +2781,7 @@
       renderTune();
       updatePresetUI();
       stopStationAudio();
-      noiseTo(0.03, 1300);
+      noiseTo(0.012, 1300);
       stationName.textContent = '12.25 · 尚未解锁';
       stationLabel.textContent = '12.25 未解锁';
       typeMessage('这个频道还藏着惊喜。先把前四个频道都听一遍吧。');
@@ -2684,7 +2805,7 @@
       startStationAudio(SPECIAL);
       updatePresetUI();
       updateProgress();
-      noiseTo(0.004, 1500);
+      noiseTo(0.003, 1500);
       showToast('正在为你读一封来信…', 1800);
       letterTimer = setTimeout(function () {
         letterTimer = null;
@@ -2708,7 +2829,7 @@
     cancelAutoLetter();
     if (playingSong >= 0) { playingSong = -1; updateJukeboxUI(); }
     stopStationAudio();
-    noiseTo(0.06, 1800);
+    noiseTo(0.018, 1700);
     scanning = true;
     current = -1;
     updatePresetUI();
@@ -2726,7 +2847,7 @@
     scanning = true;
     updatePresetUI();
     setMessageInstant('沙沙……正在搜索频道');
-    noiseTo(0.06, 1800);
+    noiseTo(0.018, 1700);
     renderTune();
   }
   function endScan() {
@@ -2796,7 +2917,7 @@
 
   /* ================= 喇叭：圣诞好运签 ================= */
   function shuffleLuck() {
-    luckDeck = LUCK.slice();
+    luckDeck = activeBlessLines().slice();
     for (let i = luckDeck.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       const tmp = luckDeck[i]; luckDeck[i] = luckDeck[j]; luckDeck[j] = tmp;
@@ -2826,7 +2947,7 @@
     initAudio();
     resumeAudio();
     updateNoiseForTune();
-    noiseTo(0.085, 1900);
+    noiseTo(0.022, 1700);
     bootTimer = setTimeout(function () {
       bootTimer = null;
       current = -1;
@@ -3501,6 +3622,13 @@ function makeQR(text, opts) {
         "  function withNameParam(url, name) {\n    if (!url) return '';\n    try {\n      const u = new URL(url);\n      if (name && name !== DEFAULT_NAME) u.searchParams.set('name', name);\n      else u.searchParams.delete('name');",
         "  function withNameParam(url, name) {\n    if (!url) return '';\n    try {\n      const u = new URL(url);\n      if (name && name !== SHARE_TARGET_DEFAULT_NAME) u.searchParams.set('name', name);\n      else u.searchParams.delete('name');"
       );
+      if (customBlessActive()) {
+        const seed = JSON.stringify({ enabled: true, letter: customBless.letter || '', lines: customBless.lines || [] })
+          .replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+        source = source.replace(/^  const CUSTOM_BLESS_SEED = null;[^\n]*\n/m, function () {
+          return '  const CUSTOM_BLESS_SEED = ' + seed + '; // 专属文件包含的自定义祝福\n';
+        });
+      }
       const safeName = personalHtmlEscape(NAME);
       source = source.replace(/<title>[^<]*<\/title>/, function () { return '<title>圣诞电台</title>'; });
       source = source.replace(/<meta name="description" content="[^"]*">/, function () { return '<meta name="description" content="圣诞电台 FM 12.25 · 一封只写给' + safeName + '的专属圣诞来信。">'; });
@@ -3565,7 +3693,7 @@ function makeQR(text, opts) {
     resumeAudio();
     if (!audio.ctx) { showToast('当前浏览器暂时无法播放音乐'); return; }
     playingSong = idx;
-    startScoreAudio(SCORES[song.score], 0.004, 1500);
+    startScoreAudio(SCORES[song.score], 0.003, 1500);
     stationName.textContent = song.hidden ? '✦ 彩蛋 · 余温' : (song.lang === 'en' ? '♪ English Carol' : '♪ 点歌台');
     typeMessage(song.hidden ? '彩蛋时间：12.25 之后，电波还有一点余温。愿这份开心，不止圣诞。' : (song.lang === 'en' ? '♪ ' + song.title + ' — ' + song.lyric : '正在为你点播：《' + song.title + '》'));
     updateJukeboxUI();
@@ -3582,7 +3710,7 @@ function makeQR(text, opts) {
     } else {
       stationName.textContent = '等待点歌';
       typeMessage('点一首歌吧，电波会替你播放。');
-      noiseTo(0.03, 1400);
+      noiseTo(0.012, 1400);
     }
   }
   function onSongClick(idx) {
@@ -3618,6 +3746,131 @@ function makeQR(text, opts) {
   jukeboxLayer.addEventListener('click', function (e) { if (e.target === jukeboxLayer) closeJukebox(); });
 
   // ---------- 回信 ----------
+  // ---------- 自定义祝福 ----------
+  function sanitizeCustomBlessing(raw) {
+    const source = raw && typeof raw === 'object' ? raw : {};
+    const rawLetter = source.letter != null ? source.letter : (source.l != null ? source.l : '');
+    const letter = String(rawLetter == null ? '' : rawLetter).replace(/\s+/g, ' ').trim().slice(0, 48);
+    const input = Array.isArray(source.lines) ? source.lines : (Array.isArray(source.b) ? source.b : []);
+    const lines = [];
+    for (let i = 0; i < input.length; i++) {
+      const clean = String(input[i] == null ? '' : input[i]).replace(/\s+/g, ' ').trim().slice(0, 48);
+      if (clean && lines.indexOf(clean) === -1) lines.push(clean);
+      if (lines.length >= 8) break;
+    }
+    return { letter: letter, lines: lines };
+  }
+  function customBlessActive() {
+    return !!(customBless.enabled && (customBless.letter || customBless.lines.length));
+  }
+  function activeBlessLines() {
+    return customBlessActive() && customBless.lines.length ? customBless.lines : LUCK;
+  }
+  function persistCustomBlessing() {
+    try {
+      localStorage.setItem(CUSTOM_BLESS_KEY, JSON.stringify({ enabled: !!customBless.enabled, letter: customBless.letter || '', lines: customBless.lines || [] }));
+    } catch (e) {}
+  }
+  function updateCustomBlessingUI(message) {
+    if (customLetterInput) customLetterInput.value = customBless.letter || '';
+    if (customLinesInput) customLinesInput.value = (customBless.lines || []).join('\n');
+    if (customBlessStatus) {
+      customBlessStatus.textContent = message || (customBlessActive() ? '自定义祝福已启用' : (customBless.letter || customBless.lines.length ? '当前使用默认祝福；自定义内容已保存，可再次启用' : '当前使用默认祝福'));
+    }
+  }
+  function applyCustomBlessing() {
+    if (letterHighlightEl) letterHighlightEl.textContent = customBlessActive() && customBless.letter ? customBless.letter : DEFAULT_LETTER_HIGHLIGHT;
+    luckDeck = [];
+    updateCustomBlessingUI();
+  }
+  function loadCustomBlessing() {
+    let config = { enabled: false, letter: '', lines: [] };
+    try {
+      const raw = new URLSearchParams(location.search).get('bless');
+      if (raw) {
+        const clean = sanitizeCustomBlessing(JSON.parse(b64urlDecode(raw)));
+        if (clean.letter || clean.lines.length) config = { enabled: true, letter: clean.letter, lines: clean.lines };
+      }
+    } catch (e) {}
+    if (!config.enabled) {
+      try {
+        const saved = JSON.parse(localStorage.getItem(CUSTOM_BLESS_KEY) || 'null');
+        if (saved) {
+          const clean = sanitizeCustomBlessing(saved);
+          if (clean.letter || clean.lines.length) config = { enabled: !!saved.enabled, letter: clean.letter, lines: clean.lines };
+        }
+      } catch (e) {}
+    }
+    if (!config.enabled && CUSTOM_BLESS_SEED) {
+      const clean = sanitizeCustomBlessing(CUSTOM_BLESS_SEED);
+      if (clean.letter || clean.lines.length) config = { enabled: true, letter: clean.letter, lines: clean.lines };
+    }
+    customBless = config;
+  }
+  function syncBlessInUrl() {
+    try {
+      const u = new URL(location.href);
+      if (customBlessActive()) {
+        u.searchParams.set('bless', b64urlEncode(JSON.stringify({ l: customBless.letter || '', b: customBless.lines || [] })));
+      } else {
+        u.searchParams.delete('bless');
+      }
+      u.searchParams.delete('replyEndpoint');
+      u.searchParams.delete('replyToken');
+      history.replaceState(null, '', u.href);
+    } catch (e) {}
+  }
+  function customBlessingLink() {
+    let base = baseShareUrl();
+    if (!base && (location.protocol === 'http:' || location.protocol === 'https:')) base = location.href.split('#')[0];
+    if (!base) return '';
+    try {
+      const u = new URL(base);
+      u.searchParams.set('bless', b64urlEncode(JSON.stringify({ l: customBless.letter || '', b: customBless.lines || [] })));
+      return u.href;
+    } catch (e) { return ''; }
+  }
+  function saveCustomBlessing() {
+    const letter = sanitizeCustomBlessing({ letter: customLetterInput ? customLetterInput.value : '' }).letter;
+    const lines = sanitizeCustomBlessing({ lines: String(customLinesInput ? customLinesInput.value : '').split(/\r?\n/) }).lines;
+    if (!letter && !lines.length) {
+      updateCustomBlessingUI('请至少写一条祝福后再启用');
+      showToast('请先填写至少一条自定义祝福');
+      return;
+    }
+    customBless = { enabled: true, letter: letter, lines: lines };
+    persistCustomBlessing();
+    applyCustomBlessing();
+    syncBlessInUrl();
+    updateCustomBlessingUI('自定义祝福已启用，可复制链接分享');
+    showToast('自定义祝福已启用');
+  }
+  function resetCustomBlessing() {
+    customBless.enabled = false;
+    persistCustomBlessing();
+    applyCustomBlessing();
+    syncBlessInUrl();
+    updateCustomBlessingUI('已恢复默认祝福；自定义内容还保留着，可随时再次启用');
+    showToast('已恢复默认祝福');
+  }
+  function copyCustomBlessingLink() {
+    if (!customBlessActive()) { showToast('请先保存并启用自定义祝福'); return; }
+    syncBlessInUrl();
+    const link = customBlessingLink();
+    if (!link) { showToast('当前没有可用的线上地址，请先部署页面'); return; }
+    copyText(link).then(function (ok) {
+      showToast(ok ? '自定义祝福链接已复制' : '复制失败，请手动复制地址栏', 2600);
+    });
+  }
+  function initCustomBlessing() {
+    loadCustomBlessing();
+    applyCustomBlessing();
+    syncBlessInUrl();
+    if (customBlessSave) customBlessSave.addEventListener('click', saveCustomBlessing);
+    if (customBlessReset) customBlessReset.addEventListener('click', resetCustomBlessing);
+    if (customBlessLink) customBlessLink.addEventListener('click', copyCustomBlessingLink);
+  }
+
   function loadReplyHistory() {
     try {
       const raw = localStorage.getItem(REPLY_HISTORY_KEY);
@@ -4534,6 +4787,7 @@ function makeQR(text, opts) {
   updateMenuSettings();
   initSnow();
   try { localStorage.removeItem('christmas-radio-reply-service-v1'); } catch (e) {}
+  initCustomBlessing();
   initReplyState();
   initReplyArchive();
   handleIncomingReplyFromHash();
