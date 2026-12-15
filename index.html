@@ -641,6 +641,10 @@
     color: #23382c;
   }
   .letter-title::after { content: ""; display: block; width: 44px; height: 2px; margin-top: 11px; background: #b28a52; border-radius: 2px; }
+  .letter-title { cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  .letter-title:focus-visible { outline: 2px dotted rgba(163, 53, 57, .55); outline-offset: 4px; }
+  .letter-title.is-tapped { animation: titleTap .28s var(--ease); }
+  @keyframes titleTap { 0% { transform: scale(1); } 35% { transform: scale(.955) rotate(-.6deg); } 100% { transform: scale(1); } }
   .letter-text {
     position: relative; z-index: 1;
     margin: 0;
@@ -1262,7 +1266,7 @@
       <div class="postmark" aria-hidden="true"><span>NORTH POLE</span><b>25·12</b><span>CHRISTMAS</span></div>
     </div>
     <div class="letter-to">亲爱的 <strong data-name>DHY</strong>：</div>
-    <h2 class="letter-title">圣诞快乐</h2>
+    <h2 class="letter-title" id="letterTitle" role="button" tabindex="0" title="轻点五下，会有惊喜">圣诞快乐</h2>
     <p class="letter-text">
       <span>愿这个冬天，</span>
       <span>所有的美好都如约而至；</span>
@@ -1574,6 +1578,9 @@
   let visited = [false, false, false, false];
   let luckDeck = [];
   let specialUnlocked = false;
+  let hiddenSongUnlocked = false;
+  let letterTitleTapCount = 0;
+  let letterTitleTapTimer = null;
   let letterOpen = false;
   let letterShownOnce = false;
   let jukeboxOpen = false, shareOpen = false, replyOpen = false;
@@ -1611,6 +1618,7 @@
   const letterLayer = $('letterLayer');
   const letter = $('letter');
   const letterClose = $('letterClose');
+  const letterTitleEl = $('letterTitle');
   const soundBtn = $('soundBtn');
   const toastEl = $('toast');
   const nameBtn = $('nameBtn');
@@ -1925,7 +1933,7 @@
   /* ================= 音频：电台噪声 + 原创配乐 ================= */
   const audio = {
     ctx: null, master: null, noiseSrc: null, noiseGain: null, noiseFilter: null,
-    stationBus: null, stationTimer: null, muted: false
+    stationBus: null, stationTimer: null, muted: false, pausedForVisibility: false
   };
   const NOTE = {
     A2: 110.00, F2: 87.31, G2: 98.00, C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61,
@@ -1967,7 +1975,7 @@
     } catch (e) { return false; }
   }
   function resumeAudio() {
-    if (!audio.ctx) return;
+    if (!audio.ctx || document.hidden) return;
     if (audio.ctx.state !== 'running') { try { audio.ctx.resume(); } catch (e) {} }
   }
   function noiseTo(level, freq) {
@@ -2284,6 +2292,7 @@
   function startScoreAudio(score, noiseLevel, noiseFreq) {
     if (!audio.ctx) return;
     stopStationAudio();
+    if (document.hidden) return;
     const ac = audio.ctx;
     const bus = ac.createGain();
     bus.gain.value = 0.0001;
@@ -2302,8 +2311,29 @@
   function startStationAudio(idx) {
     startScoreAudio(SCORES[idx] || SCORES[0], idx === 1 ? 0.014 : 0.004, idx === 1 ? 850 : 1500);
   }
+  function pauseAudioForBackground() {
+    if (!audio.ctx || audio.pausedForVisibility) return;
+    audio.pausedForVisibility = true;
+    if (audio.stationTimer) { clearTimeout(audio.stationTimer); audio.stationTimer = null; }
+    const oldBus = audio.stationBus;
+    audio.stationBus = null;
+    if (oldBus) { try { oldBus.disconnect(); } catch (e) {} }
+    try { audio.ctx.suspend(); } catch (e) {}
+  }
+  function resumeAudioFromBackground() {
+    if (!audio.pausedForVisibility) return;
+    audio.pausedForVisibility = false;
+    resumeAudio();
+    if (!powered) return;
+    if (playingSong >= 0) {
+      const song = JUKEBOX[playingSong];
+      if (song) startScoreAudio(SCORES[song.score], 0.004, 1500);
+    } else if (current >= 0) {
+      startStationAudio(current);
+    }
+  }
   function chime() {
-    if (!audio.ctx) return;
+    if (!audio.ctx || document.hidden) return;
     const ac = audio.ctx;
     const bus = ac.createGain(); bus.gain.value = 0.85; bus.connect(audio.master);
     const t0 = ac.currentTime + 0.05;
@@ -2412,10 +2442,9 @@
     specialUnlocked = true;
     updatePresetUI();
     updateProgress();
-    jukeboxBtn.classList.add('has-dot');
     updateJukeboxUI();
     chime();
-    showToast('✦ 12.25 已解锁 · 点歌台有彩蛋', 2400);
+    showToast('✦ 12.25 已解锁 · 来信里藏着一个秘密', 2400);
   }
   function onPreset(idx) {
     if (!powered) return;
@@ -2558,6 +2587,7 @@
     if (!specialUnlocked || letterOpen) return;
     letterOpen = true;
     letterShownOnce = true;
+    resetLetterTitleTaps();
     letterLayer.classList.add('is-open');
     letterLayer.setAttribute('aria-hidden', 'false');
     syncInert();
@@ -2566,6 +2596,7 @@
   function closeLetter() {
     if (!letterOpen) return;
     letterOpen = false;
+    resetLetterTitleTaps();
     letterLayer.classList.remove('is-open');
     letterLayer.setAttribute('aria-hidden', 'true');
     syncInert();
@@ -2573,13 +2604,50 @@
   letterClose.addEventListener('click', function (e) { e.stopPropagation(); closeLetter(); });
   letterLayer.addEventListener('click', function (e) { if (e.target === letterLayer) closeLetter(); });
   openLetterBtn.addEventListener('click', openLetter);
+  letterTitleEl.addEventListener('click', handleLetterTitleTap);
+  letterTitleEl.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleLetterTitleTap(e); }
+  });
+  function resetLetterTitleTaps() {
+    letterTitleTapCount = 0;
+    if (letterTitleTapTimer) { clearTimeout(letterTitleTapTimer); letterTitleTapTimer = null; }
+    if (letterTitleEl) letterTitleEl.classList.remove('is-tapped');
+  }
+  function handleLetterTitleTap(e) {
+    if (e && e.type === 'keydown') { e.preventDefault(); e.stopPropagation(); }
+    if (hiddenSongUnlocked) return;
+    letterTitleTapCount += 1;
+    if (letterTitleTapTimer) clearTimeout(letterTitleTapTimer);
+    letterTitleTapTimer = setTimeout(function () { letterTitleTapCount = 0; letterTitleTapTimer = null; }, 1400);
+    if (letterTitleEl) {
+      letterTitleEl.classList.remove('is-tapped');
+      void letterTitleEl.offsetWidth;
+      letterTitleEl.classList.add('is-tapped');
+    }
+    if (letterTitleTapCount >= 5) unlockHiddenSong();
+  }
+  function unlockHiddenSong() {
+    if (hiddenSongUnlocked) return;
+    hiddenSongUnlocked = true;
+    resetLetterTitleTaps();
+    updateJukeboxUI();
+    jukeboxBtn.classList.add('has-dot');
+    if (menuOpen) renderProgramList();
+    chime();
+    showToast('✦ 隐藏彩蛋解锁 · 点歌台里多了一首《' + JUKEBOX[3].title + '》', 2600);
+  }
 
-  // 移动端切后台 / 来电之后，AudioContext 可能被系统挂起：回到页面或再次轻触时恢复
+  // 切后台 / 锁屏 / 来电时立刻挂起 AudioContext 并停止配乐排程；回到前台再恢复当前电台或点歌
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden && powered) resumeAudio();
+    if (document.hidden) pauseAudioForBackground();
+    else resumeAudioFromBackground();
+  });
+  window.addEventListener('pagehide', pauseAudioForBackground);
+  window.addEventListener('pageshow', function () {
+    if (!document.hidden) resumeAudioFromBackground();
   });
   document.addEventListener('pointerdown', function () {
-    if (powered) resumeAudio();
+    if (powered && !document.hidden) resumeAudio();
   }, { passive: true });
 
   /* ================= 二维码（纯 JS，无外部依赖） ================= */
@@ -3174,7 +3242,7 @@ function makeQR(text, opts) {
     for (let i = 0; i < songEls.length; i++) {
       const b = songEls[i];
       const on = playingSong === i;
-      b.classList.toggle('is-hidden', !!(JUKEBOX[i] && JUKEBOX[i].hidden) && !specialUnlocked);
+      b.classList.toggle('is-hidden', !!(JUKEBOX[i] && JUKEBOX[i].hidden) && !hiddenSongUnlocked);
       b.classList.toggle('is-playing', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
       const p = b.querySelector('.song-play');
@@ -3700,12 +3768,12 @@ function makeQR(text, opts) {
     eb.type = 'button';
     eb.className = 'program-row is-easter';
     eb.dataset.program = 'hidden';
-    if (!specialUnlocked) eb.classList.add('is-locked');
+    if (!hiddenSongUnlocked) eb.classList.add('is-locked');
     const playing = playingSong === 3;
     if (playing) { eb.classList.add('is-current'); eb.setAttribute('aria-current', 'true'); }
-    const eName = specialUnlocked ? hiddenSong.title + ' · 彩蛋' : '隐藏彩蛋';
-    const eMeta = playing ? '彩蛋播放中' : (specialUnlocked ? '隐藏曲目 · 已解锁' : '解锁 12.25 后出现');
-    const eGo = playing ? '正在播放' : (specialUnlocked ? '播放 ›' : '隐藏');
+    const eName = hiddenSongUnlocked ? hiddenSong.title + ' · 彩蛋' : '隐藏彩蛋';
+    const eMeta = playing ? '彩蛋播放中' : (hiddenSongUnlocked ? '隐藏曲目 · 已解锁' : (specialUnlocked ? '来信里轻点「圣诞快乐」五下' : '12.25 的来信里藏着秘密'));
+    const eGo = playing ? '正在播放' : (hiddenSongUnlocked ? '播放 ›' : '隐藏');
     eb.innerHTML = '<span class="program-freq">✦</span><span class="program-main"><span class="program-name">' + eName + '</span><span class="program-meta">' + eMeta + '</span></span><span class="program-go">' + eGo + '</span>';
     eb.addEventListener('click', selectEasterProgram);
     programListEl.appendChild(eb);
@@ -3715,8 +3783,8 @@ function makeQR(text, opts) {
     onPreset(i);
   }
   function selectEasterProgram() {
-    if (!specialUnlocked) {
-      showToast('隐藏曲目会在解锁 12.25 后出现');
+    if (!hiddenSongUnlocked) {
+      showToast(specialUnlocked ? '轻点来信里的「圣诞快乐」五下，彩蛋才会出现哦。' : '先听完四个频道解锁 12.25，再到来信里找找。');
       return;
     }
     closeMenu();
