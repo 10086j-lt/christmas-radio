@@ -1302,7 +1302,7 @@
       </div>
       <button class="sheet-close" id="jukeboxClose" type="button" aria-label="关闭点歌台">✕</button>
     </div>
-    <p class="sheet-desc">点一首歌，让电波替你播放。</p>
+    <p class="sheet-desc">点一首歌，让电波替你播放；其中三首是英文圣诞颂歌。</p>
     <div class="song-list" id="songList" role="list"></div>
     <div class="sheet-note">点选即播放，再点一次停止；切换频道也会自动回到电台。</div>
   </section>
@@ -1573,8 +1573,12 @@
     { title: '给' + NAME + '的摇篮曲', sub: '慢慢摇的夜曲 · 八音盒', score: 5 },
     { title: '雪橇铃儿响', sub: '轻快的小摇铃 · 雪橇出发', score: 6 },
     { title: '星星落在屋顶', sub: '星点的钟琴 · 晚安前奏', score: 7 },
+    { title: 'Silent Night', sub: 'English Carol · 平安夜', lyric: 'Silent night, holy night', lang: 'en', score: 9 },
+    { title: 'Jingle Bells', sub: 'English Carol · 铃儿响叮当', lyric: 'Jingle bells, jingle bells', lang: 'en', score: 10 },
+    { title: 'We Wish You a Merry Christmas', sub: 'English Carol · 圣诞祝福', lyric: 'We wish you a merry Christmas', lang: 'en', score: 11 },
     { title: '余温', sub: '12.26 彩蛋 · 隐藏曲目', score: 8, hidden: true }
   ];
+  const HIDDEN_SONG_INDEX = JUKEBOX.findIndex(function (song) { return song.hidden; });
 
   /* ================= 状态 ================= */
   let powered = false;
@@ -1759,7 +1763,85 @@
   }
 
   /* ================= 雪花 ================= */
-  const snowState = { w: 0, h: 0, dpr: 1, flakes: [], ctx: null, last: 0 };
+  const snowState = { w: 0, h: 0, dpr: 1, flakes: [], ctx: null, last: 0, sprites: null };
+  function buildSnowSprites() {
+    const S = 96;
+    function make(draw) {
+      const c = document.createElement('canvas');
+      c.width = c.height = S;
+      const g = c.getContext('2d');
+      draw(g, S);
+      return c;
+    }
+    const soft = make(function (g, s) {
+      const cx = s / 2, cy = s / 2;
+      const grd = g.createRadialGradient(cx, cy, 0, cx, cy, s * 0.46);
+      grd.addColorStop(0, 'rgba(255,255,255,0.98)');
+      grd.addColorStop(0.16, 'rgba(247,251,255,0.92)');
+      grd.addColorStop(0.34, 'rgba(224,239,255,0.40)');
+      grd.addColorStop(0.62, 'rgba(202,224,255,0.10)');
+      grd.addColorStop(1, 'rgba(202,224,255,0)');
+      g.fillStyle = grd;
+      g.beginPath(); g.arc(cx, cy, s * 0.46, 0, TAU); g.fill();
+      g.globalAlpha = 0.8; g.fillStyle = '#ffffff';
+      g.beginPath(); g.arc(cx, cy, s * 0.055, 0, TAU); g.fill();
+    });
+    const crystal = make(function (g, s) {
+      const cx = s / 2, cy = s / 2;
+      const glow = g.createRadialGradient(cx, cy, 0, cx, cy, s * 0.44);
+      glow.addColorStop(0, 'rgba(245,251,255,0.32)');
+      glow.addColorStop(0.45, 'rgba(220,238,255,0.10)');
+      glow.addColorStop(1, 'rgba(220,238,255,0)');
+      g.fillStyle = glow;
+      g.beginPath(); g.arc(cx, cy, s * 0.46, 0, TAU); g.fill();
+      g.save();
+      g.translate(cx, cy);
+      g.lineCap = 'round'; g.lineJoin = 'round';
+      for (let i = 0; i < 6; i++) {
+        g.save();
+        g.rotate(i * Math.PI / 3);
+        g.strokeStyle = 'rgba(252,254,255,0.95)'; g.lineWidth = s * 0.024;
+        g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -s * 0.37); g.stroke();
+        g.strokeStyle = 'rgba(236,247,255,0.9)'; g.lineWidth = s * 0.018;
+        [[-0.13, 0.11], [-0.25, 0.085]].forEach(function (part) {
+          const y = s * part[0], len = s * part[1];
+          g.beginPath();
+          g.moveTo(0, y); g.lineTo(-len, y - len * 0.72);
+          g.moveTo(0, y); g.lineTo(len, y - len * 0.72);
+          g.stroke();
+        });
+        g.fillStyle = 'rgba(255,255,255,0.95)';
+        g.beginPath(); g.arc(0, -s * 0.37, s * 0.022, 0, TAU); g.fill();
+        g.restore();
+      }
+      g.restore();
+      g.fillStyle = 'rgba(255,255,255,0.85)';
+      g.beginPath(); g.arc(cx, cy, s * 0.03, 0, TAU); g.fill();
+    });
+    const spark = make(function (g, s) {
+      const cx = s / 2, cy = s / 2;
+      const glow = g.createRadialGradient(cx, cy, 0, cx, cy, s * 0.36);
+      glow.addColorStop(0, 'rgba(255,255,255,0.55)');
+      glow.addColorStop(0.38, 'rgba(232,244,255,0.18)');
+      glow.addColorStop(1, 'rgba(232,244,255,0)');
+      g.fillStyle = glow;
+      g.beginPath(); g.arc(cx, cy, s * 0.42, 0, TAU); g.fill();
+      g.save();
+      g.translate(cx, cy);
+      g.fillStyle = 'rgba(255,255,255,0.9)';
+      for (let i = 0; i < 4; i++) {
+        g.save();
+        g.rotate(i * Math.PI / 2);
+        g.beginPath();
+        g.moveTo(0, -s * 0.34); g.quadraticCurveTo(s * 0.035, -s * 0.06, 0, 0);
+        g.quadraticCurveTo(-s * 0.035, -s * 0.06, 0, -s * 0.34);
+        g.fill();
+        g.restore();
+      }
+      g.restore();
+    });
+    return { soft: soft, crystal: crystal, spark: spark };
+  }
   function initSnow() {
     if (!snowCanvas) return;
     if (!snowEnabled) { if (snowState.ctx) clearSnowCanvas(); return; }
@@ -1771,33 +1853,70 @@
     snowCanvas.width = Math.round(w * dpr);
     snowCanvas.height = Math.round(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const count = LOW_POWER ? Math.round(clamp((w * h) / 12000, 18, 42)) : Math.round(clamp((w * h) / 8000, 28, 72));
+    if (!snowState.sprites) snowState.sprites = buildSnowSprites();
+    const count = LOW_POWER ? Math.round(clamp((w * h) / 11000, 20, 44)) : Math.round(clamp((w * h) / 6500, 34, 86));
     const flakes = [];
     for (let i = 0; i < count; i++) {
-      const near = Math.random() < 0.28;
+      const near = Math.random() < 0.24;
+      const mid = !near && Math.random() < 0.44;
+      let sprite, size, speed, sway, alpha, spin;
+      if (near) {
+        sprite = Math.random() < 0.72 ? 'crystal' : 'spark';
+        size = 9 + Math.random() * 9;
+        speed = 22 + Math.random() * 28;
+        sway = 8 + Math.random() * 13;
+        alpha = 0.42 + Math.random() * 0.38;
+        spin = (Math.random() - 0.5) * 1.1;
+      } else if (mid) {
+        sprite = Math.random() < 0.34 ? 'crystal' : (Math.random() < 0.25 ? 'spark' : 'soft');
+        size = 4 + Math.random() * 4.5;
+        speed = 13 + Math.random() * 18;
+        sway = 5 + Math.random() * 10;
+        alpha = 0.28 + Math.random() * 0.30;
+        spin = (Math.random() - 0.5) * 0.8;
+      } else {
+        sprite = 'soft';
+        size = 1.8 + Math.random() * 2.8;
+        speed = 6 + Math.random() * 10;
+        sway = 3 + Math.random() * 7;
+        alpha = 0.16 + Math.random() * 0.26;
+        spin = 0;
+      }
       flakes.push({
         x: Math.random() * w, y: Math.random() * h,
-        r: near ? 1.6 + Math.random() * 1.4 : 0.7 + Math.random() * 1.0,
-        sp: near ? 20 + Math.random() * 26 : 9 + Math.random() * 14,
-        drift: (Math.random() - 0.5) * 8,
-        sway: 6 + Math.random() * 14,
-        ph: Math.random() * TAU,
-        speed: 0.35 + Math.random() * 0.7,
-        a: near ? 0.36 + Math.random() * 0.26 : 0.22 + Math.random() * 0.32
+        size: size, sprite: sprite,
+        speed: speed, drift: (Math.random() - 0.5) * 7,
+        sway: sway, phase: Math.random() * TAU, swaySpeed: 0.35 + Math.random() * 0.75,
+        alpha: alpha, twinkleFloor: 0.72 + Math.random() * 0.28,
+        twinkleSpeed: 0.7 + Math.random() * 1.5, twinklePhase: Math.random() * TAU,
+        rot: sprite === 'soft' ? 0 : Math.random() * TAU,
+        spin: spin
       });
     }
     snowState.flakes = flakes;
     if (REDUCE_MOTION) drawSnowStatic();
     else if (snowRaf == null) snowRaf = requestAnimationFrame(snowFrame);
   }
+  function drawSnowflake(ctx, f, t, twinkle) {
+    const sprites = snowState.sprites; if (!sprites) return;
+    const img = sprites[f.sprite] || sprites.soft;
+    const shimmer = 0.5 + 0.5 * Math.sin(t * f.twinkleSpeed + f.twinklePhase);
+    const a = twinkle ? f.alpha * (f.twinkleFloor + (1 - f.twinkleFloor) * shimmer) : f.alpha;
+    ctx.globalAlpha = a;
+    if (f.sprite === 'soft') {
+      ctx.drawImage(img, f.x - f.size / 2, f.y - f.size / 2, f.size, f.size);
+    } else {
+      ctx.save();
+      ctx.translate(f.x, f.y);
+      ctx.rotate(f.rot);
+      ctx.drawImage(img, -f.size / 2, -f.size / 2, f.size, f.size);
+      ctx.restore();
+    }
+  }
   function drawSnowStatic() {
     const ctx = snowState.ctx; if (!ctx) return;
     ctx.clearRect(0, 0, snowState.w, snowState.h);
-    ctx.fillStyle = '#f7fbff';
-    for (const f of snowState.flakes) {
-      ctx.globalAlpha = f.a;
-      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, TAU); ctx.fill();
-    }
+    for (const f of snowState.flakes) drawSnowflake(ctx, f, 0, false);
     ctx.globalAlpha = 1;
   }
   function clearSnowCanvas() {
@@ -1826,16 +1945,15 @@
     if (!w || !h) return;
     const dt = Math.min(0.05, snowState.last ? (now - snowState.last) / 1000 : 0.016);
     snowState.last = now;
+    const t = now / 1000;
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = '#f7fbff';
     for (const f of snowState.flakes) {
-      const t = now / 1000;
-      f.y += f.sp * dt;
-      f.x += (Math.sin(t * f.speed * 1.7 + f.ph) * f.sway + f.drift) * dt;
-      if (f.y > h + 5) { f.y = -5; f.x = Math.random() * w; }
-      if (f.x < -10) f.x = w + 10; else if (f.x > w + 10) f.x = -10;
-      ctx.globalAlpha = f.a;
-      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, TAU); ctx.fill();
+      f.y += f.speed * dt;
+      f.x += (Math.sin(t * f.swaySpeed * 1.7 + f.phase) * f.sway + f.drift) * dt;
+      if (f.sprite !== 'soft') f.rot += f.spin * dt;
+      if (f.y > h + f.size) { f.y = -f.size; f.x = Math.random() * w; }
+      if (f.x < -f.size) f.x = w + f.size; else if (f.x > w + f.size) f.x = -f.size;
+      drawSnowflake(ctx, f, t, true);
     }
     ctx.globalAlpha = 1;
   }
@@ -2284,6 +2402,75 @@
         forEachNote(rows[b].mel, st, beat, (n, t, d) => bell(ac, bus, NOTE[n], t, d * 1.05, 0.042));
       }
       return beat * 16 + 1.2;
+    },
+    // 点歌台 4：Silent Night（英文圣诞颂歌）
+    function (ac, bus, t0) {
+      const beat = 0.72;
+      const bars = [
+        { bass: 'C3', pad: ['E4', 'G4', 'C5'], arp: ['C4', 'E4', 'G4', 'C5', 'G4', 'E4'], mel: [['G4', 0.75], ['A4', 0.25], ['G4', 0.5], ['E4', 1.5]] },
+        { bass: 'C3', pad: ['E4', 'G4', 'C5'], arp: ['C4', 'E4', 'G4', 'C5', 'G4', 'E4'], mel: [['G4', 0.75], ['A4', 0.25], ['G4', 0.5], ['E4', 1.5]] },
+        { bass: 'G2', pad: ['B3', 'D4', 'G4'], arp: ['G3', 'B3', 'D4', 'G4', 'D4', 'B3'], mel: [['D5', 0.75], ['D5', 0.25], ['B4', 0.5], ['C5', 1.5]] },
+        { bass: 'C3', pad: ['E4', 'G4', 'C5'], arp: ['C4', 'E4', 'G4', 'C5', 'G4', 'E4'], mel: [['C5', 0.75], ['C5', 0.25], ['G4', 0.5], ['A4', 1.5]] },
+        { bass: 'F2', pad: ['A3', 'C4', 'F4'], arp: ['F3', 'A3', 'C4', 'F4', 'C4', 'A3'], mel: [['A4', 0.5], ['A4', 0.25], ['C5', 0.25], ['B4', 0.5], ['A4', 1.5]] },
+        { bass: 'C3', pad: ['E4', 'G4', 'C5'], arp: ['C4', 'E4', 'G4', 'C5', 'G4', 'E4'], mel: [['G4', 0.75], ['A4', 0.25], ['G4', 0.5], ['E4', 1.5]] },
+        { bass: 'F2', pad: ['A3', 'C4', 'F4'], arp: ['F3', 'A3', 'C4', 'F4', 'C4', 'A3'], mel: [['A4', 0.5], ['A4', 0.25], ['C5', 0.25], ['B4', 0.5], ['A4', 1.5]] },
+        { bass: 'C3', pad: ['E4', 'G4', 'C5'], arp: ['C4', 'E4', 'G4', 'C5', 'G4', 'E4'], mel: [['G4', 0.75], ['A4', 0.25], ['G4', 0.5], ['E4', 1.5]] }
+      ];
+      for (let b = 0; b < bars.length; b++) {
+        const bar = bars[b], st = t0 + b * beat * 3;
+        pad(ac, bus, NOTE[bar.bass], st, beat * 3 * 1.04, 0.038);
+        bar.pad.forEach(n => pad(ac, bus, NOTE[n], st, beat * 3 * 1.04, 0.016));
+        for (let k = 0; k < 6; k++) pluck(ac, bus, NOTE[bar.arp[k]], st + k * beat / 2, beat * 1.3, 0.021);
+        forEachNote(bar.mel, st, beat, (n, t, d) => bell(ac, bus, NOTE[n], t, d * 1.25, 0.055));
+        bell(ac, bus, NOTE.C6, st, beat * 2.0, 0.012);
+      }
+      return beat * 24 + 1.1;
+    },
+    // 点歌台 5：Jingle Bells（英文圣诞颂歌）
+    function (ac, bus, t0) {
+      const beat = 0.34;
+      const bars = [
+        { bass: 'C3', pad: ['C4', 'E4', 'G4'], arp: ['C4', 'E4', 'G4', 'E4'], mel: [['E4', 1], ['E4', 1], ['E4', 2]] },
+        { bass: 'C3', pad: ['C4', 'E4', 'G4'], arp: ['C4', 'E4', 'G4', 'E4'], mel: [['E4', 1], ['E4', 1], ['E4', 2]] },
+        { bass: 'C3', pad: ['C4', 'E4', 'G4'], arp: ['C4', 'E4', 'G4', 'E4'], mel: [['E4', 1], ['G4', 1], ['C4', 1.5], ['D4', 0.5]] },
+        { bass: 'C3', pad: ['C4', 'E4', 'G4'], arp: ['C4', 'E4', 'G4', 'E4'], mel: [['E4', 4]] },
+        { bass: 'F2', pad: ['F3', 'A3', 'C4'], arp: ['F3', 'A3', 'C4', 'A3'], mel: [['F4', 1], ['F4', 1], ['F4', 1.5], ['F4', 0.5]] },
+        { bass: 'C3', pad: ['C4', 'E4', 'G4'], arp: ['C4', 'E4', 'G4', 'E4'], mel: [['F4', 1], ['E4', 1], ['E4', 1], ['E4', 0.5], ['E4', 0.5]] },
+        { bass: 'G2', pad: ['G3', 'B3', 'D4'], arp: ['G3', 'B3', 'D4', 'B3'], mel: [['E4', 1], ['D4', 1], ['D4', 1], ['E4', 1]] },
+        { bass: 'C3', pad: ['C4', 'E4', 'G4'], arp: ['C4', 'E4', 'G4', 'E4'], mel: [['D4', 2], ['G4', 2]] }
+      ];
+      for (let b = 0; b < bars.length; b++) {
+        const bar = bars[b], st = t0 + b * beat * 4;
+        pad(ac, bus, NOTE[bar.bass], st, beat * 4 * 1.02, 0.030);
+        bar.pad.forEach(n => pad(ac, bus, NOTE[n], st, beat * 4 * 1.02, 0.014));
+        for (let k = 0; k < 4; k++) pluck(ac, bus, NOTE[bar.arp[k]], st + k * beat, beat * 1.6, 0.022);
+        forEachNote(bar.mel, st, beat, (n, t, d) => bell(ac, bus, NOTE[n], t, d * 0.95, 0.050));
+        for (let k = 0; k < 4; k++) bell(ac, bus, NOTE.G5 * 2, st + k * beat, beat * 0.55, k % 2 ? 0.006 : 0.010);
+      }
+      return beat * 32 + 0.8;
+    },
+    // 点歌台 6：We Wish You a Merry Christmas（英文圣诞颂歌）
+    function (ac, bus, t0) {
+      const beat = 0.5;
+      const bars = [
+        { bass: 'C3', pad: ['C4', 'E4', 'G4'], arp: ['C4', 'E4', 'G4', 'E4'], mel: [['C4', 1], ['F4', 1], ['F4', 1], ['G4', 1]] },
+        { bass: 'F2', pad: ['F3', 'A3', 'C4'], arp: ['F3', 'A3', 'C4', 'A3'], mel: [['F4', 1], ['E4', 1], ['D4', 2]] },
+        { bass: 'C3', pad: ['C4', 'E4', 'G4'], arp: ['C4', 'E4', 'G4', 'E4'], mel: [['C4', 1], ['F4', 1], ['F4', 1], ['G4', 1]] },
+        { bass: 'F2', pad: ['F3', 'A3', 'C4'], arp: ['F3', 'A3', 'C4', 'A3'], mel: [['F4', 1], ['E4', 1], ['D4', 2]] },
+        { bass: 'C3', pad: ['C4', 'E4', 'G4'], arp: ['C4', 'E4', 'G4', 'E4'], mel: [['C4', 1], ['F4', 1], ['F4', 1], ['G4', 1]] },
+        { bass: 'F2', pad: ['F3', 'A3', 'C4'], arp: ['F3', 'A3', 'C4', 'A3'], mel: [['F4', 1], ['E4', 1], ['F4', 1], ['D4', 1]] },
+        { bass: 'C3', pad: ['C4', 'E4', 'G4'], arp: ['C4', 'E4', 'G4', 'E4'], mel: [['C4', 1], ['F4', 1], ['F4', 1], ['G4', 1]] },
+        { bass: 'F2', pad: ['F3', 'A3', 'C4'], arp: ['F3', 'A3', 'C4', 'A3'], mel: [['F4', 1], ['E4', 1], ['C4', 2]] }
+      ];
+      for (let b = 0; b < bars.length; b++) {
+        const bar = bars[b], st = t0 + b * beat * 4;
+        pad(ac, bus, NOTE[bar.bass], st, beat * 4 * 1.02, 0.032);
+        bar.pad.forEach(n => pad(ac, bus, NOTE[n], st, beat * 4 * 1.02, 0.016));
+        for (let k = 0; k < 4; k++) pluck(ac, bus, NOTE[bar.arp[k]], st + k * beat, beat * 1.8, 0.024);
+        forEachNote(bar.mel, st, beat, (n, t, d) => bell(ac, bus, NOTE[n], t, d * 1.1, 0.050));
+        bell(ac, bus, NOTE.C6, st + beat * 2, beat * 0.7, 0.008);
+      }
+      return beat * 32 + 0.9;
     }
   ];
 
@@ -2641,7 +2828,7 @@
     jukeboxBtn.classList.add('has-dot');
     if (menuOpen) renderProgramList();
     chime();
-    showToast('✦ 隐藏彩蛋解锁 · 点歌台里多了一首《' + JUKEBOX[3].title + '》', 2600);
+    showToast('✦ 隐藏彩蛋解锁 · 点歌台里多了一首《' + JUKEBOX[HIDDEN_SONG_INDEX].title + '》', 2600);
   }
 
   // 切后台 / 锁屏 / 来电时立刻挂起 AudioContext 并停止配乐排程；回到前台再恢复当前电台或点歌
@@ -3311,8 +3498,8 @@ function makeQR(text, opts) {
     if (!audio.ctx) { showToast('当前浏览器暂时无法播放音乐'); return; }
     playingSong = idx;
     startScoreAudio(SCORES[song.score], 0.004, 1500);
-    stationName.textContent = song.hidden ? '✦ 彩蛋 · 余温' : '♪ 点歌台';
-    typeMessage(song.hidden ? '彩蛋时间：12.25 之后，电波还有一点余温。愿这份开心，不止圣诞。' : '正在为你点播：《' + song.title + '》');
+    stationName.textContent = song.hidden ? '✦ 彩蛋 · 余温' : (song.lang === 'en' ? '♪ English Carol' : '♪ 点歌台');
+    typeMessage(song.hidden ? '彩蛋时间：12.25 之后，电波还有一点余温。愿这份开心，不止圣诞。' : (song.lang === 'en' ? '♪ ' + song.title + ' — ' + song.lyric : '正在为你点播：《' + song.title + '》'));
     updateJukeboxUI();
   }
   function stopJukebox() {
@@ -3818,13 +4005,13 @@ function makeQR(text, opts) {
       b.addEventListener('click', function () { selectProgram(i); });
       programListEl.appendChild(b);
     });
-    const hiddenSong = JUKEBOX[3];
+    const hiddenSong = JUKEBOX[HIDDEN_SONG_INDEX];
     const eb = document.createElement('button');
     eb.type = 'button';
     eb.className = 'program-row is-easter';
     eb.dataset.program = 'hidden';
     if (!hiddenSongUnlocked) eb.classList.add('is-locked');
-    const playing = playingSong === 3;
+    const playing = playingSong === HIDDEN_SONG_INDEX;
     if (playing) { eb.classList.add('is-current'); eb.setAttribute('aria-current', 'true'); }
     const eName = hiddenSongUnlocked ? hiddenSong.title + ' · 彩蛋' : '隐藏彩蛋';
     const eMeta = playing ? '彩蛋播放中' : (hiddenSongUnlocked ? '隐藏曲目 · 已解锁' : (specialUnlocked ? '来信里轻点「圣诞快乐」五下' : '12.25 的来信里藏着秘密'));
@@ -3843,8 +4030,8 @@ function makeQR(text, opts) {
       return;
     }
     closeMenu();
-    playJukebox(3);
-    showToast('彩蛋曲目《' + JUKEBOX[3].title + '》开始播放 ✦');
+    playJukebox(HIDDEN_SONG_INDEX);
+    showToast('彩蛋曲目《' + JUKEBOX[HIDDEN_SONG_INDEX].title + '》开始播放 ✦');
   }
   function openMenu() {
     if (!powered || menuOpen) return;
