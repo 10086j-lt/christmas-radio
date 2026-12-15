@@ -879,6 +879,15 @@
   .reply-msg { position: relative; z-index: 1; min-height: 1.2em; margin-top: 8px; font-size: 11px; letter-spacing: .04em; color: #a33539; }
   .reply-saved-note { position: relative; z-index: 1; margin-top: 4px; font-size: 10px; line-height: 1.6; color: #8a7356; overflow-wrap: anywhere; }
   .reply-compose.is-hidden { display: none; }
+  .reply-tabs { position: relative; z-index: 1; display: flex; gap: 8px; margin: 2px 0 14px; }
+  .reply-tab { flex: 1; min-height: 38px; padding: 0 10px; border-radius: 999px; border: 1px solid rgba(120, 92, 55, .28); background: rgba(255, 250, 240, .6); color: #6b5842; font-family: inherit; font-size: 11px; letter-spacing: .08em; cursor: pointer; }
+  .reply-tab.is-active { background: #2f4539; color: #ffe2ae; border-color: #d6ab6a; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12); }
+  #replySheet.is-history .reply-compose, #replySheet.is-history .reply-sent { display: none !important; }
+  .reply-history-pane { position: relative; z-index: 1; }
+  .reply-history-pane[hidden] { display: none; }
+  .reply-history-pane .my-reply-list { margin-top: 4px; }
+  .reply-history-empty { margin: 4px 0 0; font-size: 11px; line-height: 1.7; color: #8a7356; }
+  .reply-history-pane .reply-desc { margin-bottom: 8px; }
   .reply-sent { position: relative; z-index: 1; display: none; text-align: center; padding: 4px 0 0; }
   .reply-sent.is-visible { display: block; }
   .reply-sent-mark {
@@ -996,6 +1005,15 @@
   .custom-input, .custom-textarea { display: block; width: 100%; padding: 8px 10px; border-radius: 12px; border: 1px solid rgba(120, 92, 55, .38); background: rgba(255, 252, 245, .72); color: #2f3d32; font-family: inherit; font-size: 13px; line-height: 1.55; letter-spacing: .02em; }
   .custom-textarea { min-height: 96px; resize: vertical; }
   .custom-textarea.custom-channel-lines { min-height: 132px; }
+  .custom-template-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .custom-template-row .custom-label { margin: 0; }
+  .custom-template-btn { padding: 5px 10px; border-radius: 999px; border: 1px solid rgba(120, 92, 55, .32); background: rgba(255, 250, 240, .7); color: #4b3a28; font-family: inherit; font-size: 10px; letter-spacing: .02em; cursor: pointer; }
+  .custom-template-btn:active { transform: scale(.97); }
+  .custom-preview { margin-top: 10px; padding: 9px 11px; border-radius: 12px; border: 1px dashed rgba(120, 92, 55, .32); background: rgba(255, 250, 240, .45); }
+  .custom-preview-title { display: flex; align-items: baseline; gap: 8px; font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 8px; letter-spacing: .12em; color: #a33539; }
+  .custom-preview-title span { font-size: 7px; letter-spacing: .14em; opacity: .75; }
+  .custom-preview-line { margin: 6px 0 0; font-size: 10.5px; line-height: 1.65; color: #5e5040; overflow-wrap: anywhere; }
+  .custom-preview-line b { color: #3e3125; font-weight: 600; margin-right: 3px; }
   .about-card .custom-input:focus, .about-card .custom-textarea:focus { outline: 2px solid #c9964f; outline-offset: 1px; }
 
   .program-list { display: flex; flex-direction: column; gap: 8px; }
@@ -1023,6 +1041,8 @@
   .setting-copy { min-width: 0; }
   .setting-name { display: block; font-family: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", Georgia, serif; font-size: 14px; letter-spacing: .04em; color: #263a2e; }
   .setting-sub { display: block; margin-top: 3px; font-size: 9px; letter-spacing: .03em; color: #8a7356; }
+  .setting-row-volume { gap: 10px; }
+  .volume-slider { flex: 0 0 auto; width: 132px; accent-color: #a56b31; cursor: pointer; }
   .switch {
     position: relative; flex: none; width: 50px; height: 30px; padding: 0;
     border-radius: 999px; border: 1px solid rgba(120, 92, 55, .35);
@@ -1370,13 +1390,17 @@
 </div>
 
 <div class="sheet-layer" id="replyLayer" aria-hidden="true">
-  <section class="sheet paper" id="replySheet" role="dialog" aria-modal="true" aria-label="写回信" tabindex="-1">
+  <section class="sheet paper" id="replySheet" role="dialog" aria-modal="true" aria-label="回信" tabindex="-1">
     <div class="sheet-head">
       <div>
         <div class="sheet-kicker">REPLY · TO FM 12.25</div>
         <h3 class="sheet-title" id="replyTitle">写封回信</h3>
       </div>
       <button class="sheet-close" id="replyClose" type="button" aria-label="关闭回信">✕</button>
+    </div>
+    <div class="reply-tabs" role="tablist" aria-label="回信面板">
+      <button class="reply-tab is-active" id="replyTabWrite" type="button" role="tab" aria-selected="true">写回信</button>
+      <button class="reply-tab" id="replyTabHistory" type="button" role="tab" aria-selected="false" aria-controls="replyHistoryPane">我的回信</button>
     </div>
     <div class="reply-compose" id="replyCompose">
       <p class="sheet-desc reply-desc">把这封电波的回音，留在 12.25 频道。</p>
@@ -1407,11 +1431,15 @@
       </div>
       <div class="reply-sent-actions">
         <button class="mini-btn" id="replyAgain" type="button">再写一封</button>
-        <button class="mini-btn" id="replyHistoryBtn" type="button">我的回信</button>
         <button class="mini-btn solid" id="replyDone" type="button">回到电台</button>
       </div>
     </div>
-    <div class="sheet-note">这封回信只保存在这台设备上，不会上传；全部回信可在「更多 → 我的回信」查看。</div>
+    <div class="reply-history-pane" id="replyHistoryPane" role="tabpanel" aria-labelledby="replyTabHistory" hidden>
+      <p class="sheet-desc reply-desc">这台设备上寄出过的回信，按时间排列。</p>
+      <div class="my-reply-list" id="replyHistoryList"></div>
+      <p class="reply-history-empty" id="replyHistoryEmpty" role="status">还没有寄出的回信。</p>
+    </div>
+    <div class="sheet-note">这封回信只保存在这台设备上，不会上传；点上方「我的回信」可以查看全部。</div>
   </section>
 </div>
 
@@ -1510,6 +1538,20 @@
         </div>
         <button class="switch" id="soundToggle" type="button" role="switch" aria-checked="true" aria-label="声音"></button>
       </div>
+      <div class="setting-row setting-row-volume">
+        <div class="setting-copy">
+          <span class="setting-name">音量</span>
+          <span class="setting-sub" id="volumeValue">90%</span>
+        </div>
+        <input class="volume-slider" id="volumeSlider" type="range" min="0" max="100" step="5" value="90" aria-label="总音量">
+      </div>
+      <div class="setting-row">
+        <div class="setting-copy">
+          <span class="setting-name">提示音与环境声轻一点</span>
+          <span class="setting-sub" id="quietFxState">关闭</span>
+        </div>
+        <button class="switch" id="quietFxToggle" type="button" role="switch" aria-checked="false" aria-label="提示音与环境声轻一点"></button>
+      </div>
     </details>
     <details class="drawer-section" id="customBlessSection">
       <summary class="drawer-section-title">自定义祝福 <span>CUSTOM WISHES</span></summary>
@@ -1522,6 +1564,16 @@
         <textarea class="custom-textarea custom-channel-lines" id="customChannelLines" maxlength="300" rows="5" placeholder="愿这个冬天，所有的美好都如约而至。&#10;愿你的每一个心愿，都被温柔回应。&#10;愿你的每一天，都有值得期待的惊喜。&#10;愿你眼里有光，心里有暖，所到之处皆是好风景。&#10;亲爱的DHY，圣诞快乐。"></textarea>
         <label class="custom-label" for="customLuckLines">好运签祝福（一行一条）</label>
         <textarea class="custom-textarea" id="customLuckLines" maxlength="480" placeholder="愿你喜欢的都陪你久一点。&#10;愿你在意的一切，都越来越好。"></textarea>
+        <div class="custom-template-row" id="customBlessTemplates">
+          <span class="custom-label">模板</span>
+          <button class="custom-template-btn" type="button" data-template="likes">愿你喜欢的…</button>
+          <button class="custom-template-btn" type="button" data-template="daily">温柔日常</button>
+          <button class="custom-template-btn" type="button" data-template="festival">圣诞祝福</button>
+        </div>
+        <div class="custom-preview" aria-label="祝福预览">
+          <div class="custom-preview-title">预览（保存并启用后生效） <span>PREVIEW</span></div>
+          <div id="customBlessPreviewBody"></div>
+        </div>
         <button class="mini-btn solid" id="customBlessSave" type="button">保存并启用</button>
         <button class="mini-btn" id="customBlessReset" type="button">恢复默认祝福</button>
         <button class="mini-btn" id="customBlessLink" type="button">复制自定义祝福链接</button>
@@ -1548,6 +1600,18 @@
         <p class="about-text about-status" id="replyDirStatus" role="status">尚未选择文件夹</p>
         <p class="about-text">这是本机浏览器文件夹存档：只有在本页写出的回信、以及你在这台设备上打开的回信链接，才会存入；文件只保存在本机，不会上传。</p>
         <p class="about-text">仅支持桌面版 Chrome / Edge 的文件夹授权；手机浏览器可能不支持。</p>
+      </div>
+    </details>
+    <details class="drawer-section" id="backupSection">
+      <summary class="drawer-section-title">备份与恢复 <span>BACKUP</span></summary>
+      <div class="about-card">
+        <div class="about-author">把回信和设置带走</div>
+        <p class="about-text">导出一份 JSON 备份，包含回信记录、自定义祝福、音量、提示音与环境声设置、雪花设置。导入时会合并回信，不覆盖已有记录；自定祝福和设置会按备份恢复。</p>
+        <button class="mini-btn solid" id="backupExport" type="button">导出备份 .json</button>
+        <button class="mini-btn" id="backupImportBtn" type="button">导入备份</button>
+        <input type="file" id="backupImportInput" accept=".json,application/json" hidden>
+        <p class="about-text about-status" id="backupStatus" role="status">尚未导出或导入备份</p>
+        <p class="about-text">备份文件只保存在本机，由你自行保管；页面不会上传。</p>
       </div>
     </details>
     <details class="drawer-section">
@@ -1603,6 +1667,8 @@
   const NAME_KEY = 'christmas-radio-name-v1';
   const DEFAULT_NAME = 'DHY';
   const SNOW_KEY = 'christmas-radio-snow-v1';
+  const VOLUME_KEY = 'christmas-radio-volume-v1';
+  const QUIET_FX_KEY = 'christmas-radio-quiet-fx-v1';
   const CUSTOM_BLESS_KEY = 'christmas-radio-custom-blessing-v1';
   const DEFAULT_LETTER_HIGHLIGHT = '愿你所念皆如愿，所行皆坦途。';
   const CUSTOM_BLESS_SEED = null; // 生成专属 HTML 时会把当前自定义祝福写入这里
@@ -1675,15 +1741,19 @@
   let letterTitleTapTimer = null;
   let letterOpen = false;
   let letterShownOnce = false;
+  let autoLetterShown = false;
   let jukeboxOpen = false, shareOpen = false, replyOpen = false;
   let posterOpen = false, replyQrOpen = false, inboxOpen = false;
   let nameOpen = false;
   let menuOpen = false;
   let snowEnabled = true;
+  let audioVolume = 0.9;
+  let quietFx = false;
   let playingSong = -1;
   let savedReply = null;
   let replyDirHandle = null, replyDirPerm = '', replyArchiveLast = '', replyDirReady = null, replyDirUnsupported = false;
   let replyHistory = [];
+  let replyTab = 'write';
   let customBless = { enabled: false, letter: '', lines: [], channels: [] };
   let posterCanvas = null;
   let lastInboxHash = '';
@@ -1733,6 +1803,10 @@
   const soundToggle = $('soundToggle');
   const snowStateEl = $('snowState');
   const soundStateEl = $('soundState');
+  const volumeSlider = $('volumeSlider');
+  const volumeValue = $('volumeValue');
+  const quietFxToggle = $('quietFxToggle');
+  const quietFxStateEl = $('quietFxState');
   const jukeboxBtn = $('jukeboxBtn');
   const replyBtn = $('replyBtn');
   const shareBtn = $('shareBtn');
@@ -1772,7 +1846,15 @@
   const replyDirStatus = $('replyDirStatus');
   const myReplyList = $('myReplyList');
   const myReplyEmpty = $('myReplyEmpty');
-  const replyHistoryBtn = $('replyHistoryBtn');
+  const replyTabWrite = $('replyTabWrite');
+  const replyTabHistory = $('replyTabHistory');
+  const replyHistoryPane = $('replyHistoryPane');
+  const replyHistoryList = $('replyHistoryList');
+  const replyHistoryEmpty = $('replyHistoryEmpty');
+  const backupExport = $('backupExport');
+  const backupImportBtn = $('backupImportBtn');
+  const backupImportInput = $('backupImportInput');
+  const backupStatus = $('backupStatus');
   const letterHighlightEl = $('letterHighlight');
   const customLetterInput = $('customLetterBless');
   const customChannelInput = $('customChannelLines');
@@ -1781,6 +1863,8 @@
   const customBlessReset = $('customBlessReset');
   const customBlessLink = $('customBlessLink');
   const customBlessStatus = $('customBlessStatus');
+  const customTemplates = $('customBlessTemplates');
+  const customPreviewBody = $('customBlessPreviewBody');
   const replySend = $('replySend');
   const replyCancel = $('replyCancel');
   const replySent = $('replySent');
@@ -2143,7 +2227,7 @@
 
   /* ================= 音频：电台噪声 + 原创配乐 ================= */
   const audio = {
-    ctx: null, master: null, sfxGain: null, fxDelay: null, noiseSrc: null, noiseGain: null, noiseFilter: null,
+    ctx: null, master: null, sfxGain: null, fxDelay: null, noiseSrc: null, noiseGain: null, noiseFilter: null, noiseTarget: 0, noiseScale: 1,
     stationBus: null, stationTimer: null, muted: false, pausedForVisibility: false
   };
   const NOTE = {
@@ -2162,7 +2246,7 @@
     try {
       const ac = new AC();
       const master = ac.createGain();
-      master.gain.value = 0.9;
+      master.gain.value = audioVolume;
       const comp = ac.createDynamicsCompressor();
       comp.threshold.value = -14; comp.knee.value = 20; comp.ratio.value = 4;
       comp.attack.value = 0.005; comp.release.value = 0.25;
@@ -2171,9 +2255,10 @@
 
       // 提示音独立总线：比配乐低，避免盖住音乐
       const sfx = ac.createGain();
-      sfx.gain.value = 0.36;
+      sfx.gain.value = quietFx ? 0.20 : 0.36;
       sfx.connect(master);
       audio.sfxGain = sfx;
+      audio.noiseScale = quietFx ? 0.5 : 1;
 
       // 配乐的轻微延迟/空间感
       const fxDelay = ac.createDelay(1.2);
@@ -2207,9 +2292,10 @@
   }
   function noiseTo(level, freq) {
     if (!audio.ctx || !audio.noiseGain) return;
+    audio.noiseTarget = level;
     const t = audio.ctx.currentTime;
     try {
-      audio.noiseGain.gain.setTargetAtTime(level, t, 0.06);
+      audio.noiseGain.gain.setTargetAtTime(level * (audio.noiseScale || 1), t, 0.06);
       if (freq && audio.noiseFilter) audio.noiseFilter.frequency.setTargetAtTime(freq, t, 0.12);
     } catch (e) {}
   }
@@ -2723,15 +2809,45 @@
     if (soundToggle) soundToggle.setAttribute('aria-checked', audio.muted ? 'false' : 'true');
     if (snowStateEl) snowStateEl.textContent = snowEnabled ? '已开启' : '已关闭';
     if (soundStateEl) soundStateEl.textContent = audio.muted ? '已静音' : '已开启';
+    const pct = Math.round(audioVolume * 100);
+    if (volumeSlider) volumeSlider.value = String(pct);
+    if (volumeValue) volumeValue.textContent = pct + '%';
+    if (quietFxToggle) quietFxToggle.setAttribute('aria-checked', quietFx ? 'true' : 'false');
+    if (quietFxStateEl) quietFxStateEl.textContent = quietFx ? '已调轻' : '关闭';
   }
   function setMuted(muted) {
     audio.muted = !!muted;
     resumeAudio();
     if (audio.ctx) {
-      try { audio.master.gain.setTargetAtTime(audio.muted ? 0.0001 : 0.9, audio.ctx.currentTime, 0.06); } catch (e) {}
+      try { audio.master.gain.setTargetAtTime(audio.muted ? 0.0001 : audioVolume, audio.ctx.currentTime, 0.06); } catch (e) {}
     }
     updateSoundBtn();
     updateMenuSettings();
+  }
+  function setVolume(value) {
+    const v = clamp(Number(value), 0, 1);
+    if (!isFinite(v)) return;
+    audioVolume = v;
+    try { localStorage.setItem(VOLUME_KEY, String(v)); } catch (e) {}
+    if (audio.ctx && !audio.muted) {
+      try { audio.master.gain.setTargetAtTime(v, audio.ctx.currentTime, 0.05); } catch (e) {}
+    }
+    updateMenuSettings();
+  }
+  function applyQuietFx() {
+    audio.noiseScale = quietFx ? 0.5 : 1;
+    if (!audio.ctx) return;
+    try {
+      if (audio.sfxGain) audio.sfxGain.gain.setTargetAtTime(quietFx ? 0.20 : 0.36, audio.ctx.currentTime, 0.06);
+      if (audio.noiseGain && audio.noiseTarget) audio.noiseGain.gain.setTargetAtTime(audio.noiseTarget * audio.noiseScale, audio.ctx.currentTime, 0.06);
+    } catch (e) {}
+  }
+  function setQuietFx(enabled) {
+    quietFx = !!enabled;
+    try { localStorage.setItem(QUIET_FX_KEY, quietFx ? '1' : '0'); } catch (e) {}
+    applyQuietFx();
+    updateMenuSettings();
+    showToast(quietFx ? '提示音与环境声已调轻' : '提示音与环境声已恢复', 1600);
   }
   soundBtn.addEventListener('click', function () { setMuted(!audio.muted); });
 
@@ -2782,10 +2898,13 @@
       updatePresetUI();
       noiseTo(0.003, 1500);
       showToast('正在为你读一封来信…', 1400);
-      letterTimer = setTimeout(function () {
-        letterTimer = null;
-        if (powered && current === SPECIAL) openLetter();
-      }, 500);
+      if (!autoLetterShown) {
+        autoLetterShown = true;
+        letterTimer = setTimeout(function () {
+          letterTimer = null;
+          if (powered && current === SPECIAL) openLetter();
+        }, 500);
+      }
     }
   }
   function onPreset(idx) {
@@ -3747,6 +3866,7 @@ function makeQR(text, opts) {
       const hasSavedContent = !!(customBless.letter || customBless.lines.length || (customBless.channels && customBless.channels.some(Boolean)));
       customBlessStatus.textContent = message || (customBlessActive() ? '自定义祝福已启用' : (hasSavedContent ? '当前使用默认祝福；自定义内容已保存，可再次启用' : '当前使用默认祝福'));
     }
+    renderCustomBlessPreview();
   }
   function syncShareUrlBlessing() {
     function apply(url) {
@@ -3833,6 +3953,78 @@ function makeQR(text, opts) {
       return u.href;
     } catch (e) { return ''; }
   }
+  function blessTemplateCatalog() {
+    return {
+      likes: {
+        letter: '愿你所喜欢的，都陪你久一点；愿你在意的一切，都越来越好。',
+        channels: [
+          '愿这个冬天，你喜欢的一切都如约而至。',
+          '愿你喜欢的人和事，都温柔待你。',
+          '愿你喜欢的每一天，都有值得期待的惊喜。',
+          '愿你眼里的光、心里的暖，都是你喜欢的样子。',
+          '亲爱的' + NAME + '，愿你喜欢的都成真。'
+        ],
+        lines: ['愿你喜欢的歌一直好听。', '愿你喜欢的事都能成真。', '愿你喜欢的日子一直亮堂。', '愿你被喜欢的一切温柔包围。']
+      },
+      daily: {
+        letter: '愿你被岁月温柔以待，三餐四季，平安顺遂。',
+        channels: [
+          '愿这个冬天，所有的美好都如约而至。',
+          '愿你的每一个心愿，都被温柔回应。',
+          '愿你的每一天，都有值得期待的惊喜。',
+          '愿你眼里有光，心里有暖，所到之处皆是好风景。',
+          '亲爱的' + NAME + '，圣诞快乐。'
+        ],
+        lines: ['记得早睡，记得开心。', '愿你每天都有小确幸。', '冬天很冷，但你很暖。', '愿你三餐四季，平安顺遂。']
+      },
+      festival: {
+        letter: '愿这个圣诞，所有的美好都如约而至。',
+        channels: [
+          '圣诞快乐，不止今天。',
+          '愿你的每一个心愿，都被温柔回应。',
+          '愿你的每一天，都有值得期待的惊喜。',
+          '愿你在新的一年里，眼里有光，心里有暖。',
+          '亲爱的' + NAME + '，圣诞快乐。'
+        ],
+        lines: ['圣诞快乐，不止今天，而是每一天。', '愿你的愿望都被签收。', '愿你今年所有的遗憾，都是明年惊喜的铺垫。', '愿你不止圣诞快乐，而是天天快乐。']
+      }
+    };
+  }
+  function renderCustomBlessPreview() {
+    if (!customPreviewBody) return;
+    const parsed = sanitizeCustomBlessing({
+      letter: customLetterInput ? customLetterInput.value : '',
+      channels: String(customChannelInput ? customChannelInput.value : '').split(/\r?\n/),
+      lines: String(customLinesInput ? customLinesInput.value : '').split(/\r?\n/)
+    });
+    const rows = [['信末', parsed.letter || DEFAULT_LETTER_HIGHLIGHT]];
+    for (let i = 0; i < STATIONS.length; i++) rows.push([i === SPECIAL ? '12.25' : STATIONS[i].name, parsed.channels[i] || STATIONS[i].msg]);
+    rows.push(['好运签', parsed.lines.length ? parsed.lines[0] + (parsed.lines.length > 1 ? ' …' : '') : LUCK[0]]);
+    customPreviewBody.textContent = '';
+    rows.forEach(function (row) {
+      const p = document.createElement('p');
+      p.className = 'custom-preview-line';
+      const b = document.createElement('b');
+      b.textContent = row[0] + '：';
+      p.appendChild(b);
+      p.appendChild(document.createTextNode(row[1]));
+      customPreviewBody.appendChild(p);
+    });
+  }
+  function applyBlessTemplate(name) {
+    const tpl = blessTemplateCatalog()[name];
+    if (!tpl) return;
+    const letterEmpty = !customLetterInput || !customLetterInput.value.trim();
+    const channelsEmpty = !customChannelInput || !customChannelInput.value.trim();
+    const linesEmpty = !customLinesInput || !customLinesInput.value.trim();
+    if (letterEmpty && customLetterInput) customLetterInput.value = tpl.letter;
+    if (channelsEmpty && customChannelInput) customChannelInput.value = tpl.channels.join('\n');
+    if (linesEmpty && customLinesInput) customLinesInput.value = tpl.lines.join('\n');
+    const filled = letterEmpty || channelsEmpty || linesEmpty;
+    if (customBlessStatus) customBlessStatus.textContent = filled ? '已填入模板内容；可继续修改后保存并启用' : '当前已有自定义内容，模板未覆盖；先清空要更换的字段再试';
+    renderCustomBlessPreview();
+    showToast(filled ? '已填入祝福模板，可继续修改' : '当前已有内容，模板未覆盖', 2200);
+  }
   function saveCustomBlessing() {
     const letter = sanitizeCustomBlessing({ letter: customLetterInput ? customLetterInput.value : '' }).letter;
     const lines = sanitizeCustomBlessing({ lines: String(customLinesInput ? customLinesInput.value : '').split(/\r?\n/) }).lines;
@@ -3866,6 +4058,90 @@ function makeQR(text, opts) {
       showToast(ok ? '自定义祝福链接已复制' : '复制失败，请手动复制地址栏', 2600);
     });
   }
+  // ---------- 备份与恢复 ----------
+  function backupStamp() {
+    const d = new Date();
+    function p(n) { return String(n).padStart(2, '0'); }
+    return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes());
+  }
+  function exportBackup() {
+    const data = {
+      app: 'christmas-radio',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      replies: replyHistory,
+      customBlessing: {
+        enabled: !!customBless.enabled,
+        letter: customBless.letter || '',
+        lines: customBless.lines || [],
+        channels: customBless.channels || []
+      },
+      volume: audioVolume,
+      quietFx: quietFx,
+      snowEnabled: snowEnabled
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' });
+    const ok = downloadBlob(blob, '圣诞电台-备份-' + backupStamp() + '.json');
+    if (backupStatus) backupStatus.textContent = ok ? '已导出 ' + replyHistory.length + ' 条回信和当前设置' : '导出失败：浏览器不支持文件下载';
+    showToast(ok ? '备份文件已导出' : '备份导出失败', 2000);
+  }
+  async function importBackupFile(file) {
+    if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      if (!data || data.app !== 'christmas-radio') throw new Error('invalid backup');
+      let merged = 0;
+      if (Array.isArray(data.replies)) {
+        const map = new Map();
+        replyHistory.forEach(function (item) { map.set(item.text + '\u0000' + item.at, item); });
+        const before = map.size;
+        data.replies.forEach(function (item) {
+          if (!item || typeof item.text !== 'string' || !item.text.trim() || !isFinite(item.at)) return;
+          const entry = { text: item.text.trim().slice(0, 300), at: Number(item.at) };
+          map.set(entry.text + '\u0000' + entry.at, entry);
+        });
+        merged = Math.max(0, map.size - before);
+        replyHistory = Array.from(map.values()).sort(function (a, b) { return b.at - a.at; }).slice(0, 2000);
+        persistReplyHistory();
+        renderReplyHistory();
+        if (replyHistory.length) {
+          savedReply = { text: replyHistory[0].text, at: replyHistory[0].at };
+          try { localStorage.setItem(REPLY_KEY, JSON.stringify(savedReply)); } catch (e) {}
+          replyBtn.classList.add('has-dot');
+        }
+      }
+      if (data.customBlessing && typeof data.customBlessing === 'object') {
+        const clean = sanitizeCustomBlessing(data.customBlessing);
+        if (clean.letter || clean.lines.length || clean.channels.some(Boolean)) {
+          customBless = { enabled: !!data.customBlessing.enabled, letter: clean.letter, lines: clean.lines, channels: clean.channels };
+          persistCustomBlessing();
+          applyCustomBlessing();
+          syncBlessInUrl();
+        }
+      }
+      if (typeof data.volume === 'number' && isFinite(data.volume)) setVolume(clamp(data.volume, 0, 1));
+      if (typeof data.quietFx === 'boolean') {
+        quietFx = data.quietFx;
+        try { localStorage.setItem(QUIET_FX_KEY, quietFx ? '1' : '0'); } catch (e) {}
+        applyQuietFx();
+      }
+      if (typeof data.snowEnabled === 'boolean' && data.snowEnabled !== snowEnabled) setSnowEnabled(data.snowEnabled);
+      updateMenuSettings();
+      renderCustomBlessPreview();
+      if (backupStatus) backupStatus.textContent = '已恢复设置并合并 ' + merged + ' 条新回信；当前共 ' + replyHistory.length + ' 条';
+      showToast('备份已导入', 2200);
+    } catch (e) {
+      if (backupStatus) backupStatus.textContent = '导入失败：请选择由本页导出的 .json 备份文件';
+      showToast('备份文件无法读取', 2200);
+    } finally {
+      if (backupImportInput) backupImportInput.value = '';
+    }
+  }
+  function initBackup() {
+    if (backupExport) backupExport.addEventListener('click', exportBackup);
+    if (backupImportBtn && backupImportInput) backupImportBtn.addEventListener('click', function () { backupImportInput.click(); });
+    if (backupImportInput) backupImportInput.addEventListener('change', function () { const file = backupImportInput.files && backupImportInput.files[0]; if (file) importBackupFile(file); });
+  }
   function initCustomBlessing() {
     loadCustomBlessing();
     applyCustomBlessing();
@@ -3873,6 +4149,8 @@ function makeQR(text, opts) {
     if (customBlessSave) customBlessSave.addEventListener('click', saveCustomBlessing);
     if (customBlessReset) customBlessReset.addEventListener('click', resetCustomBlessing);
     if (customBlessLink) customBlessLink.addEventListener('click', copyCustomBlessingLink);
+    [customLetterInput, customChannelInput, customLinesInput].forEach(function (el) { if (el) el.addEventListener('input', renderCustomBlessPreview); });
+    if (customTemplates) customTemplates.addEventListener('click', function (e) { const btn = e.target && e.target.closest ? e.target.closest('button[data-template]') : null; if (btn) applyBlessTemplate(btn.getAttribute('data-template')); });
   }
 
   function loadReplyHistory() {
@@ -3897,14 +4175,14 @@ function makeQR(text, opts) {
     function p2(n) { return String(n).padStart(2, '0'); }
     return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes());
   }
-  function renderReplyHistory() {
-    if (!myReplyList || !myReplyEmpty) return;
-    myReplyList.textContent = '';
+  function renderReplyHistoryInto(list, empty) {
+    if (!list || !empty) return;
+    list.textContent = '';
     if (!replyHistory.length) {
-      myReplyEmpty.classList.remove('is-hidden');
+      empty.classList.remove('is-hidden');
       return;
     }
-    myReplyEmpty.classList.add('is-hidden');
+    empty.classList.add('is-hidden');
     replyHistory.forEach(function (item) {
       const card = document.createElement('article');
       card.className = 'my-reply-item';
@@ -3916,8 +4194,12 @@ function makeQR(text, opts) {
       body.textContent = item.text;
       card.appendChild(time);
       card.appendChild(body);
-      myReplyList.appendChild(card);
+      list.appendChild(card);
     });
+  }
+  function renderReplyHistory() {
+    renderReplyHistoryInto(myReplyList, myReplyEmpty);
+    renderReplyHistoryInto(replyHistoryList, replyHistoryEmpty);
   }
   function addReplyToHistory(text, at) {
     const clean = String(text || '').trim().slice(0, 300);
@@ -4126,6 +4408,17 @@ function makeQR(text, opts) {
     if (/愿望|希望/.test(text)) return '电台回音：愿望已收进 12.25 频道，请安心等它发芽。';
     return '电台回音：你的字已经收进 12.25 频道。今晚的电波，会替你记得。';
   }
+  function setReplyTab(tab) {
+    const history = tab === 'history';
+    replyTab = history ? 'history' : 'write';
+    replySheet.classList.toggle('is-history', history);
+    if (replyHistoryPane) replyHistoryPane.hidden = !history;
+    if (replyTabWrite) { replyTabWrite.classList.toggle('is-active', !history); replyTabWrite.setAttribute('aria-selected', history ? 'false' : 'true'); }
+    if (replyTabHistory) { replyTabHistory.classList.toggle('is-active', history); replyTabHistory.setAttribute('aria-selected', history ? 'true' : 'false'); }
+    if (replyTitle) replyTitle.textContent = history ? '我的回信' : (replySent.classList.contains('is-visible') ? '回信已寄出' : '写封回信');
+    if (history) renderReplyHistory();
+    replySheet.scrollTop = 0;
+  }
   function openReply(trigger) {
     if (!powered) return;
     cancelAutoLetter();
@@ -4148,6 +4441,7 @@ function makeQR(text, opts) {
       replySent.classList.remove('is-visible');
       replyTitle.textContent = '写封回信';
     }
+    setReplyTab('write');
     replyLayer.classList.add('is-open');
     replyLayer.setAttribute('aria-hidden', 'false');
     syncInert();
@@ -4202,22 +4496,6 @@ function makeQR(text, opts) {
     syncInert();
     focusSoft(replyBtn);
     showToast('电台回音：今晚的电波会记得你 ✦');
-  }
-  function openMyReplyHistory() {
-    if (!replyOpen) return;
-    replyOpen = false;
-    replyLayer.classList.remove('is-open');
-    replyLayer.setAttribute('aria-hidden', 'true');
-    replyMsg.textContent = '';
-    replyReturnFocus = null;
-    if (letterOpen) closeLetter();
-    syncInert();
-    openMenu();
-    const section = $('myRepliesSection');
-    if (section) {
-      if (section.tagName === 'DETAILS') section.open = true;
-      setTimeout(function () { try { section.scrollIntoView({ block: 'start' }); } catch (e) {} }, 80);
-    }
   }
   function resetReplyCompose() {
     if (!replyOpen) return;
@@ -4294,7 +4572,8 @@ function makeQR(text, opts) {
   replySend.addEventListener('click', sendReply);
   replyAgain.addEventListener('click', resetReplyCompose);
   replyDone.addEventListener('click', finishReply);
-  if (replyHistoryBtn) replyHistoryBtn.addEventListener('click', openMyReplyHistory);
+  if (replyTabWrite) replyTabWrite.addEventListener('click', function () { setReplyTab('write'); });
+  if (replyTabHistory) replyTabHistory.addEventListener('click', function () { setReplyTab('history'); });
   replyLayer.addEventListener('click', function (e) { if (e.target === replyLayer) closeReply(); });
   shareReplyBtn.addEventListener('click', shareReply);
   copyReplyBtn.addEventListener('click', function () {
@@ -4604,6 +4883,8 @@ function makeQR(text, opts) {
   });
   snowToggle.addEventListener('click', function () { setSnowEnabled(!snowEnabled); });
   soundToggle.addEventListener('click', function () { setMuted(!audio.muted); });
+  if (volumeSlider) volumeSlider.addEventListener('input', function () { setVolume(Number(volumeSlider.value) / 100); });
+  if (quietFxToggle) quietFxToggle.addEventListener('click', function () { setQuietFx(!quietFx); });
 
   // ---------- 弹层焦点隔离 ----------
   const OVERLAY_LAYERS = [
@@ -4791,10 +5072,13 @@ function makeQR(text, opts) {
   /* ================= 初始化 ================= */
   if (LOW_POWER) document.documentElement.classList.add('low-power');
   try { if (localStorage.getItem(SNOW_KEY) === 'off') snowEnabled = false; } catch (e) {}
+  try { const v = Number(localStorage.getItem(VOLUME_KEY)); if (isFinite(v) && v >= 0 && v <= 1) audioVolume = v; } catch (e) {}
+  try { quietFx = localStorage.getItem(QUIET_FX_KEY) === '1'; } catch (e) {}
   updateMenuSettings();
   initSnow();
   try { localStorage.removeItem('christmas-radio-reply-service-v1'); } catch (e) {}
   initCustomBlessing();
+  initBackup();
   initReplyState();
   initReplyArchive();
   handleIncomingReplyFromHash();
