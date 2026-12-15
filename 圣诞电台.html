@@ -990,6 +990,7 @@
   .custom-label { display: block; margin: 10px 0 5px; font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 8px; letter-spacing: .12em; color: #a33539; }
   .custom-input, .custom-textarea { display: block; width: 100%; padding: 8px 10px; border-radius: 12px; border: 1px solid rgba(120, 92, 55, .38); background: rgba(255, 252, 245, .72); color: #2f3d32; font-family: inherit; font-size: 13px; line-height: 1.55; letter-spacing: .02em; }
   .custom-textarea { min-height: 96px; resize: vertical; }
+  .custom-textarea.custom-channel-lines { min-height: 132px; }
   .about-card .custom-input:focus, .about-card .custom-textarea:focus { outline: 2px solid #c9964f; outline-offset: 1px; }
 
   .program-list { display: flex; flex-direction: column; gap: 8px; }
@@ -1509,9 +1510,11 @@
       <div class="drawer-section-title">自定义祝福 <span>CUSTOM WISHES</span></div>
       <div class="about-card">
         <div class="about-author">把祝福换成你们自己的话</div>
-        <p class="about-text">保存并启用后，上面的「信末祝福」会替换来信里的那句祝福；下面每行会进入「好运签」，最多 8 条。</p>
+        <p class="about-text">保存并启用后，「信末祝福」会替换来信里的那句祝福；「频道祝福」按顺序替换 5 个频道滚动显示的文案，留空则用默认；下面每行会进入「好运签」，最多 8 条。</p>
         <label class="custom-label" for="customLetterBless">信末祝福</label>
         <input class="custom-input" id="customLetterBless" type="text" maxlength="48" autocomplete="off" placeholder="愿你喜欢的，都越来越好。">
+        <label class="custom-label" for="customChannelLines">频道祝福（按顺序：雪夜 / 炉火 / 钟声 / 星光 / 12.25 心愿，一行一个）</label>
+        <textarea class="custom-textarea custom-channel-lines" id="customChannelLines" maxlength="300" rows="5" placeholder="愿这个冬天，所有的美好都如约而至。&#10;愿你的每一个心愿，都被温柔回应。&#10;愿你的每一天，都有值得期待的惊喜。&#10;愿你眼里有光，心里有暖，所到之处皆是好风景。&#10;亲爱的DHY，圣诞快乐。"></textarea>
         <label class="custom-label" for="customLuckLines">好运签祝福（一行一条）</label>
         <textarea class="custom-textarea" id="customLuckLines" maxlength="480" placeholder="愿你喜欢的都陪你久一点。&#10;愿你在意的一切，都越来越好。"></textarea>
         <button class="mini-btn solid" id="customBlessSave" type="button">保存并启用</button>
@@ -1678,7 +1681,7 @@
   let savedReply = null;
   let replyDirHandle = null, replyDirPerm = '', replyArchiveLast = '', replyDirReady = null, replyDirUnsupported = false;
   let replyHistory = [];
-  let customBless = { enabled: false, letter: '', lines: [] };
+  let customBless = { enabled: false, letter: '', lines: [], channels: [] };
   let posterCanvas = null;
   let lastInboxHash = '';
   let qrTimer = null;
@@ -1770,6 +1773,7 @@
   const replyHistoryBtn = $('replyHistoryBtn');
   const letterHighlightEl = $('letterHighlight');
   const customLetterInput = $('customLetterBless');
+  const customChannelInput = $('customChannelLines');
   const customLinesInput = $('customLuckLines');
   const customBlessSave = $('customBlessSave');
   const customBlessReset = $('customBlessReset');
@@ -2793,7 +2797,7 @@
     if (idx < SPECIAL) {
       if (!visited[idx]) visited[idx] = true;
       stationName.textContent = st.freq + ' · ' + st.name + '频道';
-      typeMessage(st.msg);
+      typeMessage(stationMessage(idx));
       startStationAudio(idx);
       updatePresetUI();
       updateProgress();
@@ -2801,7 +2805,7 @@
       if (all && !specialUnlocked) unlockSpecial();
     } else {
       stationName.textContent = '12.25 · 心愿频道';
-      typeMessage(st.msg);
+      typeMessage(stationMessage(idx));
       startStationAudio(SPECIAL);
       updatePresetUI();
       updateProgress();
@@ -3623,7 +3627,7 @@ function makeQR(text, opts) {
         "  function withNameParam(url, name) {\n    if (!url) return '';\n    try {\n      const u = new URL(url);\n      if (name && name !== SHARE_TARGET_DEFAULT_NAME) u.searchParams.set('name', name);\n      else u.searchParams.delete('name');"
       );
       if (customBlessActive()) {
-        const seed = JSON.stringify({ enabled: true, letter: customBless.letter || '', lines: customBless.lines || [] })
+        const seed = JSON.stringify({ enabled: true, letter: customBless.letter || '', lines: customBless.lines || [], channels: customBless.channels || [] })
           .replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
         source = source.replace(/^  const CUSTOM_BLESS_SEED = null;[^\n]*\n/m, function () {
           return '  const CUSTOM_BLESS_SEED = ' + seed + '; // 专属文件包含的自定义祝福\n';
@@ -3705,7 +3709,7 @@ function makeQR(text, opts) {
     updateJukeboxUI();
     if (current >= 0) {
       stationName.textContent = STATIONS[current].freq + ' · ' + STATIONS[current].name + '频道';
-      typeMessage(STATIONS[current].msg);
+      typeMessage(stationMessage(current));
       startStationAudio(current);
     } else {
       stationName.textContent = '等待点歌';
@@ -3758,24 +3762,39 @@ function makeQR(text, opts) {
       if (clean && lines.indexOf(clean) === -1) lines.push(clean);
       if (lines.length >= 8) break;
     }
-    return { letter: letter, lines: lines };
+    const rawChannels = source.channels != null ? source.channels : (source.c != null ? source.c : '');
+    const channelInput = Array.isArray(rawChannels) ? rawChannels : String(rawChannels).split(/\r?\n/);
+    const channels = [];
+    for (let i = 0; i < 5; i++) {
+      channels.push(String(channelInput[i] == null ? '' : channelInput[i]).replace(/\s+/g, ' ').trim().slice(0, 60));
+    }
+    return { letter: letter, lines: lines, channels: channels };
+  }
+  function customBlessPayload() {
+    return b64urlEncode(JSON.stringify({ l: customBless.letter || '', b: customBless.lines || [], c: customBless.channels || [] }));
+  }
+  function stationMessage(idx) {
+    const custom = customBlessActive() && customBless.channels && customBless.channels[idx];
+    return custom || STATIONS[idx].msg;
   }
   function customBlessActive() {
-    return !!(customBless.enabled && (customBless.letter || customBless.lines.length));
+    return !!(customBless.enabled && (customBless.letter || customBless.lines.length || (customBless.channels && customBless.channels.some(Boolean))));
   }
   function activeBlessLines() {
     return customBlessActive() && customBless.lines.length ? customBless.lines : LUCK;
   }
   function persistCustomBlessing() {
     try {
-      localStorage.setItem(CUSTOM_BLESS_KEY, JSON.stringify({ enabled: !!customBless.enabled, letter: customBless.letter || '', lines: customBless.lines || [] }));
+      localStorage.setItem(CUSTOM_BLESS_KEY, JSON.stringify({ enabled: !!customBless.enabled, letter: customBless.letter || '', lines: customBless.lines || [], channels: customBless.channels || [] }));
     } catch (e) {}
   }
   function updateCustomBlessingUI(message) {
     if (customLetterInput) customLetterInput.value = customBless.letter || '';
+    if (customChannelInput) customChannelInput.value = (customBless.channels || []).join('\n').replace(/\n+$/, '');
     if (customLinesInput) customLinesInput.value = (customBless.lines || []).join('\n');
     if (customBlessStatus) {
-      customBlessStatus.textContent = message || (customBlessActive() ? '自定义祝福已启用' : (customBless.letter || customBless.lines.length ? '当前使用默认祝福；自定义内容已保存，可再次启用' : '当前使用默认祝福'));
+      const hasSavedContent = !!(customBless.letter || customBless.lines.length || (customBless.channels && customBless.channels.some(Boolean)));
+      customBlessStatus.textContent = message || (customBlessActive() ? '自定义祝福已启用' : (hasSavedContent ? '当前使用默认祝福；自定义内容已保存，可再次启用' : '当前使用默认祝福'));
     }
   }
   function syncShareUrlBlessing() {
@@ -3783,7 +3802,7 @@ function makeQR(text, opts) {
       if (!url) return url;
       try {
         const u = new URL(url);
-        if (customBlessActive()) u.searchParams.set('bless', b64urlEncode(JSON.stringify({ l: customBless.letter || '', b: customBless.lines || [] })));
+        if (customBlessActive()) u.searchParams.set('bless', customBlessPayload());
         else u.searchParams.delete('bless');
         return u.href;
       } catch (e) { return url; }
@@ -3805,14 +3824,15 @@ function makeQR(text, opts) {
     luckDeck = [];
     updateCustomBlessingUI();
     syncShareUrlBlessing();
+    if (powered && current >= 0 && playingSong < 0) typeMessage(stationMessage(current));
   }
   function loadCustomBlessing() {
-    let config = { enabled: false, letter: '', lines: [] };
+    let config = { enabled: false, letter: '', lines: [], channels: [] };
     try {
       const raw = new URLSearchParams(location.search).get('bless');
       if (raw) {
         const clean = sanitizeCustomBlessing(JSON.parse(b64urlDecode(raw)));
-        if (clean.letter || clean.lines.length) config = { enabled: true, letter: clean.letter, lines: clean.lines };
+        if (clean.letter || clean.lines.length || clean.channels.some(Boolean)) config = { enabled: true, letter: clean.letter, lines: clean.lines, channels: clean.channels };
       }
     } catch (e) {}
     if (!config.enabled) {
@@ -3820,13 +3840,13 @@ function makeQR(text, opts) {
         const saved = JSON.parse(localStorage.getItem(CUSTOM_BLESS_KEY) || 'null');
         if (saved) {
           const clean = sanitizeCustomBlessing(saved);
-          if (clean.letter || clean.lines.length) config = { enabled: !!saved.enabled, letter: clean.letter, lines: clean.lines };
+          if (clean.letter || clean.lines.length || clean.channels.some(Boolean)) config = { enabled: !!saved.enabled, letter: clean.letter, lines: clean.lines, channels: clean.channels };
         }
       } catch (e) {}
     }
     if (!config.enabled && CUSTOM_BLESS_SEED) {
       const clean = sanitizeCustomBlessing(CUSTOM_BLESS_SEED);
-      if (clean.letter || clean.lines.length) config = { enabled: true, letter: clean.letter, lines: clean.lines };
+      if (clean.letter || clean.lines.length || clean.channels.some(Boolean)) config = { enabled: true, letter: clean.letter, lines: clean.lines, channels: clean.channels };
     }
     customBless = config;
   }
@@ -3834,7 +3854,7 @@ function makeQR(text, opts) {
     try {
       const u = new URL(location.href);
       if (customBlessActive()) {
-        u.searchParams.set('bless', b64urlEncode(JSON.stringify({ l: customBless.letter || '', b: customBless.lines || [] })));
+        u.searchParams.set('bless', customBlessPayload());
       } else {
         u.searchParams.delete('bless');
       }
@@ -3848,7 +3868,7 @@ function makeQR(text, opts) {
     if (!customBlessActive()) return url;
     try {
       const u = new URL(url);
-      u.searchParams.set('bless', b64urlEncode(JSON.stringify({ l: customBless.letter || '', b: customBless.lines || [] })));
+      u.searchParams.set('bless', customBlessPayload());
       return u.href;
     } catch (e) { return url; }
   }
@@ -3858,19 +3878,20 @@ function makeQR(text, opts) {
     if (!base) return '';
     try {
       const u = new URL(base);
-      u.searchParams.set('bless', b64urlEncode(JSON.stringify({ l: customBless.letter || '', b: customBless.lines || [] })));
+      u.searchParams.set('bless', customBlessPayload());
       return u.href;
     } catch (e) { return ''; }
   }
   function saveCustomBlessing() {
     const letter = sanitizeCustomBlessing({ letter: customLetterInput ? customLetterInput.value : '' }).letter;
     const lines = sanitizeCustomBlessing({ lines: String(customLinesInput ? customLinesInput.value : '').split(/\r?\n/) }).lines;
-    if (!letter && !lines.length) {
+    const channels = sanitizeCustomBlessing({ channels: String(customChannelInput ? customChannelInput.value : '').split(/\r?\n/) }).channels;
+    if (!letter && !lines.length && !channels.some(Boolean)) {
       updateCustomBlessingUI('请至少写一条祝福后再启用');
       showToast('请先填写至少一条自定义祝福');
       return;
     }
-    customBless = { enabled: true, letter: letter, lines: lines };
+    customBless = { enabled: true, letter: letter, lines: lines, channels: channels };
     persistCustomBlessing();
     applyCustomBlessing();
     syncBlessInUrl();
@@ -4713,7 +4734,7 @@ function makeQR(text, opts) {
       if (firstTitle) firstTitle.textContent = JUKEBOX[0].title;
     }
     if (playingSong === 0) typeMessage('正在为你点播：《' + JUKEBOX[0].title + '》');
-    else if (current === SPECIAL && !scanning) typeMessage(STATIONS[SPECIAL].msg);
+    else if (current === SPECIAL && !scanning) typeMessage(stationMessage(SPECIAL));
     if (inboxOpen) inboxFrom.textContent = '来自' + next + '的回信';
     const info = normalizeShareUrl(shareUrlInput.value);
     if (info.url) shareUrlInput.value = withNameParam(info.url, next);
