@@ -3707,7 +3707,7 @@ function makeQR(text, opts) {
     }
   }
   async function archiveReply(direction, text, when) {
-    if (!replyDirHandle) return;
+    if (!replyDirReady && !replyDirHandle) return;
     if (replyDirReady) { try { await replyDirReady; } catch (e) {} }
     if (!replyDirHandle) return;
     const ok = await ensureReplyDirPermission();
