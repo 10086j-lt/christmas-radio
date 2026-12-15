@@ -3778,10 +3778,33 @@ function makeQR(text, opts) {
       customBlessStatus.textContent = message || (customBlessActive() ? '自定义祝福已启用' : (customBless.letter || customBless.lines.length ? '当前使用默认祝福；自定义内容已保存，可再次启用' : '当前使用默认祝福'));
     }
   }
+  function syncShareUrlBlessing() {
+    function apply(url) {
+      if (!url) return url;
+      try {
+        const u = new URL(url);
+        if (customBlessActive()) u.searchParams.set('bless', b64urlEncode(JSON.stringify({ l: customBless.letter || '', b: customBless.lines || [] })));
+        else u.searchParams.delete('bless');
+        return u.href;
+      } catch (e) { return url; }
+    }
+    if (shareUrlInput && shareUrlInput.value) {
+      const next = apply(shareUrlInput.value);
+      if (next !== shareUrlInput.value) shareUrlInput.value = next;
+    }
+    try {
+      const stored = loadShareUrl();
+      if (stored) {
+        const next = apply(stored);
+        if (next !== stored) saveShareUrl(next);
+      }
+    } catch (e) {}
+  }
   function applyCustomBlessing() {
     if (letterHighlightEl) letterHighlightEl.textContent = customBlessActive() && customBless.letter ? customBless.letter : DEFAULT_LETTER_HIGHLIGHT;
     luckDeck = [];
     updateCustomBlessingUI();
+    syncShareUrlBlessing();
   }
   function loadCustomBlessing() {
     let config = { enabled: false, letter: '', lines: [] };
