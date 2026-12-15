@@ -1004,7 +1004,10 @@
   .custom-label { display: block; margin: 10px 0 5px; font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 8px; letter-spacing: .12em; color: #a33539; }
   .custom-input, .custom-textarea { display: block; width: 100%; padding: 8px 10px; border-radius: 12px; border: 1px solid rgba(120, 92, 55, .38); background: rgba(255, 252, 245, .72); color: #2f3d32; font-family: inherit; font-size: 13px; line-height: 1.55; letter-spacing: .02em; }
   .custom-textarea { min-height: 96px; resize: vertical; }
-  .custom-textarea.custom-channel-lines { min-height: 132px; }
+  .custom-channel-fields { margin-top: 2px; }
+  .custom-channel-row { display: flex; align-items: center; gap: 8px; margin-top: 7px; }
+  .custom-channel-name { flex: 0 0 68px; font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 8px; letter-spacing: .08em; color: #a33539; }
+  .custom-channel-row .custom-input { flex: 1; width: auto; min-width: 0; min-height: 38px; padding: 6px 9px; font-size: 12px; }
   .custom-template-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   .custom-template-row .custom-label { margin: 0; }
   .custom-template-btn { padding: 5px 10px; border-radius: 999px; border: 1px solid rgba(120, 92, 55, .32); background: rgba(255, 250, 240, .7); color: #4b3a28; font-family: inherit; font-size: 10px; letter-spacing: .02em; cursor: pointer; }
@@ -1557,11 +1560,32 @@
       <summary class="drawer-section-title">自定义祝福 <span>CUSTOM WISHES</span></summary>
       <div class="about-card">
         <div class="about-author">把祝福换成你们自己的话</div>
-        <p class="about-text">保存并启用后，「信末祝福」会替换来信里的那句祝福；「频道祝福」按顺序替换 5 个频道滚动显示的文案，留空则用默认；下面每行会进入「好运签」，最多 8 条。</p>
+        <p class="about-text">保存并启用后，「信末祝福」会替换来信里的那句祝福；「频道祝福」可以分别填写 5 个频道滚动显示的文案，留空则用默认；下面每行会进入「好运签」，最多 8 条。</p>
         <label class="custom-label" for="customLetterBless">信末祝福</label>
         <input class="custom-input" id="customLetterBless" type="text" maxlength="48" autocomplete="off" placeholder="愿你喜欢的，都越来越好。">
-        <label class="custom-label" for="customChannelLines">频道祝福（按顺序：雪夜 / 炉火 / 钟声 / 星光 / 12.25 心愿，一行一个）</label>
-        <textarea class="custom-textarea custom-channel-lines" id="customChannelLines" maxlength="300" rows="5" placeholder="愿这个冬天，所有的美好都如约而至。&#10;愿你的每一个心愿，都被温柔回应。&#10;愿你的每一天，都有值得期待的惊喜。&#10;愿你眼里有光，心里有暖，所到之处皆是好风景。&#10;亲爱的DHY，圣诞快乐。"></textarea>
+        <div class="custom-label">频道祝福（每个频道单独填写，留空使用默认）</div>
+        <div class="custom-channel-fields">
+          <div class="custom-channel-row">
+            <label class="custom-channel-name" for="customChannel0">雪夜</label>
+            <input class="custom-input custom-channel-input" id="customChannel0" data-channel="0" type="text" maxlength="60" autocomplete="off" placeholder="愿这个冬天，所有的美好都如约而至。">
+          </div>
+          <div class="custom-channel-row">
+            <label class="custom-channel-name" for="customChannel1">炉火</label>
+            <input class="custom-input custom-channel-input" id="customChannel1" data-channel="1" type="text" maxlength="60" autocomplete="off" placeholder="愿你的每一个心愿，都被温柔回应。">
+          </div>
+          <div class="custom-channel-row">
+            <label class="custom-channel-name" for="customChannel2">钟声</label>
+            <input class="custom-input custom-channel-input" id="customChannel2" data-channel="2" type="text" maxlength="60" autocomplete="off" placeholder="愿你的每一天，都有值得期待的惊喜。">
+          </div>
+          <div class="custom-channel-row">
+            <label class="custom-channel-name" for="customChannel3">星光</label>
+            <input class="custom-input custom-channel-input" id="customChannel3" data-channel="3" type="text" maxlength="60" autocomplete="off" placeholder="愿你眼里有光，心里有暖，所到之处皆是好风景。">
+          </div>
+          <div class="custom-channel-row">
+            <label class="custom-channel-name" for="customChannel4">12.25 心愿</label>
+            <input class="custom-input custom-channel-input" id="customChannel4" data-channel="4" type="text" maxlength="60" autocomplete="off" placeholder="亲爱的DHY，圣诞快乐。">
+          </div>
+        </div>
         <label class="custom-label" for="customLuckLines">好运签祝福（一行一条）</label>
         <textarea class="custom-textarea" id="customLuckLines" maxlength="480" placeholder="愿你喜欢的都陪你久一点。&#10;愿你在意的一切，都越来越好。"></textarea>
         <div class="custom-template-row" id="customBlessTemplates">
@@ -1857,7 +1881,7 @@
   const backupStatus = $('backupStatus');
   const letterHighlightEl = $('letterHighlight');
   const customLetterInput = $('customLetterBless');
-  const customChannelInput = $('customChannelLines');
+  const customChannelInputs = Array.from(document.querySelectorAll('.custom-channel-input'));
   const customLinesInput = $('customLuckLines');
   const customBlessSave = $('customBlessSave');
   const customBlessReset = $('customBlessReset');
@@ -3860,7 +3884,7 @@ function makeQR(text, opts) {
   }
   function updateCustomBlessingUI(message) {
     if (customLetterInput) customLetterInput.value = customBless.letter || '';
-    if (customChannelInput) customChannelInput.value = (customBless.channels || []).join('\n').replace(/\n+$/, '');
+    customChannelInputs.forEach(function (el, i) { el.value = (customBless.channels && customBless.channels[i]) || ''; });
     if (customLinesInput) customLinesInput.value = (customBless.lines || []).join('\n');
     if (customBlessStatus) {
       const hasSavedContent = !!(customBless.letter || customBless.lines.length || (customBless.channels && customBless.channels.some(Boolean)));
@@ -3994,7 +4018,7 @@ function makeQR(text, opts) {
     if (!customPreviewBody) return;
     const parsed = sanitizeCustomBlessing({
       letter: customLetterInput ? customLetterInput.value : '',
-      channels: String(customChannelInput ? customChannelInput.value : '').split(/\r?\n/),
+      channels: customChannelInputs.map(function (el) { return el.value; }),
       lines: String(customLinesInput ? customLinesInput.value : '').split(/\r?\n/)
     });
     const rows = [['信末', parsed.letter || DEFAULT_LETTER_HIGHLIGHT]];
@@ -4015,12 +4039,13 @@ function makeQR(text, opts) {
     const tpl = blessTemplateCatalog()[name];
     if (!tpl) return;
     const letterEmpty = !customLetterInput || !customLetterInput.value.trim();
-    const channelsEmpty = !customChannelInput || !customChannelInput.value.trim();
+    const channelEmpty = customChannelInputs.map(function (el) { return !el.value.trim(); });
+    const anyChannelEmpty = channelEmpty.some(Boolean);
     const linesEmpty = !customLinesInput || !customLinesInput.value.trim();
     if (letterEmpty && customLetterInput) customLetterInput.value = tpl.letter;
-    if (channelsEmpty && customChannelInput) customChannelInput.value = tpl.channels.join('\n');
+    if (anyChannelEmpty) customChannelInputs.forEach(function (el, i) { if (channelEmpty[i]) el.value = tpl.channels[i] || ''; });
     if (linesEmpty && customLinesInput) customLinesInput.value = tpl.lines.join('\n');
-    const filled = letterEmpty || channelsEmpty || linesEmpty;
+    const filled = letterEmpty || anyChannelEmpty || linesEmpty;
     if (customBlessStatus) customBlessStatus.textContent = filled ? '已填入模板内容；可继续修改后保存并启用' : '当前已有自定义内容，模板未覆盖；先清空要更换的字段再试';
     renderCustomBlessPreview();
     showToast(filled ? '已填入祝福模板，可继续修改' : '当前已有内容，模板未覆盖', 2200);
@@ -4028,7 +4053,7 @@ function makeQR(text, opts) {
   function saveCustomBlessing() {
     const letter = sanitizeCustomBlessing({ letter: customLetterInput ? customLetterInput.value : '' }).letter;
     const lines = sanitizeCustomBlessing({ lines: String(customLinesInput ? customLinesInput.value : '').split(/\r?\n/) }).lines;
-    const channels = sanitizeCustomBlessing({ channels: String(customChannelInput ? customChannelInput.value : '').split(/\r?\n/) }).channels;
+    const channels = sanitizeCustomBlessing({ channels: customChannelInputs.map(function (el) { return el.value; }) }).channels;
     if (!letter && !lines.length && !channels.some(Boolean)) {
       updateCustomBlessingUI('请至少写一条祝福后再启用');
       showToast('请先填写至少一条自定义祝福');
@@ -4149,7 +4174,7 @@ function makeQR(text, opts) {
     if (customBlessSave) customBlessSave.addEventListener('click', saveCustomBlessing);
     if (customBlessReset) customBlessReset.addEventListener('click', resetCustomBlessing);
     if (customBlessLink) customBlessLink.addEventListener('click', copyCustomBlessingLink);
-    [customLetterInput, customChannelInput, customLinesInput].forEach(function (el) { if (el) el.addEventListener('input', renderCustomBlessPreview); });
+    [customLetterInput, customLinesInput, ...customChannelInputs].forEach(function (el) { if (el) el.addEventListener('input', renderCustomBlessPreview); });
     if (customTemplates) customTemplates.addEventListener('click', function (e) { const btn = e.target && e.target.closest ? e.target.closest('button[data-template]') : null; if (btn) applyBlessTemplate(btn.getAttribute('data-template')); });
   }
 
@@ -5072,7 +5097,7 @@ function makeQR(text, opts) {
   /* ================= 初始化 ================= */
   if (LOW_POWER) document.documentElement.classList.add('low-power');
   try { if (localStorage.getItem(SNOW_KEY) === 'off') snowEnabled = false; } catch (e) {}
-  try { const v = Number(localStorage.getItem(VOLUME_KEY)); if (isFinite(v) && v >= 0 && v <= 1) audioVolume = v; } catch (e) {}
+  try { const rawVolume = localStorage.getItem(VOLUME_KEY); if (rawVolume !== null) { const v = Number(rawVolume); if (isFinite(v) && v >= 0 && v <= 1) audioVolume = v; } } catch (e) {}
   try { quietFx = localStorage.getItem(QUIET_FX_KEY) === '1'; } catch (e) {}
   updateMenuSettings();
   initSnow();
